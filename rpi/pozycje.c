@@ -33,9 +33,10 @@ static void wypisz_kanaly(int noga, double bark, double udo_F, double udo_B)
 {
     char bufor[32];
     int kk;
-    int kanal_bark = 3 * (noga % 2) + KANAL_BARK;
-    int kanal_udo_F = 3 * (noga % 2) + KANAL_UDO_F;
-    int kanal_udo_B = 3 * (noga % 2) + KANAL_UDO_B;
+    int grupa = noga / 2; // 0 - noga przednia (kanaly 0-2), 1 - noga tylna (kanaly 3-5)
+    int kanal_bark = 3 * grupa + KANAL_BARK;
+    int kanal_udo_F = 3 * grupa + KANAL_UDO_F;
+    int kanal_udo_B = 3 * grupa + KANAL_UDO_B;
 
     kk = buduj_ramke_kat(bufor, sizeof(bufor), kanal_bark, bark);
     if (kk < 0 || kk >= (int)sizeof(bufor)) {fprintf(stderr, "Nieprawidlowa liczba znakow przy konstrukcji ramki (bark)\n"); return;}
@@ -50,7 +51,7 @@ static void wypisz_kanaly(int noga, double bark, double udo_F, double udo_B)
 
 int main(int argc, char *argv[])
 {
-    if (argc > 6 || argc < 3) { fprintf(stderr, "Pozycje <pico 0|1> <poza>\n"); return 1;}
+    if (argc > 6 || argc < 3) { fprintf(stderr, "Pozycje <pico 0 (lewe nogi) | 1 (prawe nogi)> <poza>\n"); return 1;}
     kierunek_t kier = KIER_PRZOD;
 
     if (argc == 6)
@@ -70,12 +71,12 @@ int main(int argc, char *argv[])
 
     if (strcmp(argv[2], "stoj") == 0)
     {
-        if (argc != 3) { fprintf(stderr, "Pozycje <pico 0|1> <poza>\n"); return 1;}
-        for (int i = 0; i < 2; i++) { wypisz_noge(2*pico + i, 0.0, 0.0); }
+        if (argc != 3) { fprintf(stderr, "Pozycje <pico 0 (lewe nogi) | 1 (prawe nogi)> <poza>\n"); return 1;}
+        for (int i = 0; i < 2; i++) { wypisz_noge(pico + 2*i, 0.0, 0.0); }
     }
     else if (strcmp(argv[2], "podnies") == 0)
     {
-        if (argc != 4) { fprintf(stderr, "Pozycje <pico 0|1> <poza>\n"); return 1;}
+        if (argc != 4) { fprintf(stderr, "Pozycje <pico 0 (lewe nogi) | 1 (prawe nogi)> <poza>\n"); return 1;}
         int noga;
         wczytane = sscanf(argv[3], "%d", &noga);
         if (wczytane != 1 || noga < 0 || noga > 3) {fprintf(stderr, "Nieprawidlowy numer nogi\n"); return 1;}
@@ -85,14 +86,14 @@ int main(int argc, char *argv[])
 
         for (int i = 0; i < 2; i++)
         {
-            if (2*pico + i == noga) { wypisz_noge(2*pico + i, przechyl, PODNIESIENIE); }
-            else { wypisz_noge(2*pico + i, przechyl, 0.0); }
+            if (pico + 2*i == noga) { wypisz_noge(pico + 2*i, przechyl, PODNIESIENIE); }
+            else { wypisz_noge(pico + 2*i, przechyl, 0.0); }
         }
 
     }
     else if (strcmp(argv[2], "krok") == 0)
     {
-        if (argc != 5 && argc != 6) { fprintf(stderr, "Pozycje <pico 0|1> <poza> <krok> <faza>\n"); return 1;}
+        if (argc != 5 && argc != 6) { fprintf(stderr, "Pozycje <pico 0 (lewe nogi) | 1 (prawe nogi)> <poza> <krok> <faza>\n"); return 1;}
         int krok;
         wczytane = sscanf(argv[3], "%d", &krok);
         if (wczytane != 1 || krok < 0) {fprintf(stderr, "Nieprawidlowy krok\n"); return 1;}
@@ -107,7 +108,7 @@ int main(int argc, char *argv[])
 
         for (int i = 0; i < 2; i++)
         {
-            noga = 2*pico + i;
+            noga = pico + 2*i;
             int chp;
             chp = chod_poza_nogi_kierunek(noga, krok, faza, kier, &bark, &udo_F, &udo_B);
             if (chp == 0) { fprintf(stderr, "Blad przy wyznaczaniu pozy kroku\n"); return 1; }
