@@ -18,7 +18,7 @@ import serial
 BAUD = 115200
 
 # numer Pico -> port COM (popraw na swoje)
-PORTY = {0: 'COM6', 1: 'COM5'}
+PORTY = {0: '/dev/ttyACM0', 1: '/dev/ttyACM1'}
 
 # nazwa nogi: (pico, lok), lok = miejsce nogi na Pico (0: kanaly 0-2, 1: kanaly 3-5)
 # przepisz z nogi.json, jesli wpisano tam inne okablowanie
