@@ -31,7 +31,7 @@ import robot as R  # noqa: E402  (robot.py z katalogu rpi)
 # numer Pico -> port (popraw na swoje; na malince zwykle /dev/ttyACM0 i /dev/ttyACM1)
 PORTY = {0: '/dev/ttyACM0', 1: '/dev/ttyACM1'}
 
-AMPLITUDY = {"b": 30.0, "f": 15.0, "t": 15.0}   # [st.] wokol pozycji startowej: biodro, udo F, udo T
+AMPLITUDY = {"b": 15.0, "f": 25.0, "t": 25.0}   # [st.] wokol pozycji startowej: biodro, udo F, udo T
 UKLAD = [0, 0.5, 1, 0.5, 0, -0.5, -1, -0.5, 0]  # kolejne cele jako ulamek amplitudy (kazdy punkt z obu stron)
 PREDKOSCI = [5, 10, 20, 30]                     # [st./s]; 30 = max rampa firmware (jeden skok)
 POWTORZEN = 2                                   # ile razy powtorzyc caly ukladu celow dla kazdej predkosci
