@@ -30,8 +30,11 @@ import robot as R  # noqa: E402  (robot.py z katalogu rpi)
 
 # numer Pico -> port (popraw na swoje; na malince zwykle /dev/ttyACM0 i /dev/ttyACM1)
 PORTY = {0: '/dev/ttyACM0', 1: '/dev/ttyACM1'}
+# Pico, do ktorego podlaczone sa enkodery (multiplekser). None = to samo Pico, ktore steruje badana noga.
+# Gdy enkodery sa tylko na Pico 1, a mierzysz noge z Pico 0 (PL, PP), zostaw 1: skrypt otworzy oba porty.
+ENKODERY_NA_PICO = 1
 
-AMPLITUDY = {"b": 15.0, "f": 25.0, "t": 25.0}   # [st.] wokol pozycji startowej: biodro, udo F, udo T
+AMPLITUDY = {"b": 30.0, "f": 15.0, "t": 15.0}   # [st.] wokol pozycji startowej: biodro, udo F, udo T
 UKLAD = [0, 0.5, 1, 0.5, 0, -0.5, -1, -0.5, 0]  # kolejne cele jako ulamek amplitudy (kazdy punkt z obu stron)
 PREDKOSCI = [5, 10, 20, 30]                     # [st./s]; 30 = max rampa firmware (jeden skok)
 POWTORZEN = 2                                   # ile razy powtorzyc caly ukladu celow dla kazdej predkosci
@@ -115,6 +118,12 @@ def main():
     print(f"\nNoga {R.ET[n]}: Pico {nr_pico} ({port}), kanaly {kanaly[0]}-{kanaly[-1]}, uniesienie {gora:g} mm")
 
     pico = R.Pico(port, nr_pico)
+    nr_enk = nr_pico if ENKODERY_NA_PICO is None else ENKODERY_NA_PICO
+    if nr_enk == nr_pico:
+        pico_enk = pico
+    else:
+        print(f"Enkodery odczytywane z Pico {nr_enk} ({PORTY[nr_enk]}), serwa nogi na Pico {nr_pico}.")
+        pico_enk = R.Pico(PORTY[nr_enk], nr_enk)
     robot = None
     plik = None
     try:
@@ -146,7 +155,7 @@ def main():
         folder.mkdir(exist_ok=True)
         sciezka = folder / f"pomiar_{R.ET[n]}_{datetime.now():%Y%m%d_%H%M%S}.csv"
         plik = open(sciezka, "w", newline="", encoding="utf-8")
-        plik.write(f"# noga {R.ET[n]}, Pico {nr_pico}, kanaly {kanaly}, uniesienie {gora:g} mm\n")
+        plik.write(f"# noga {R.ET[n]}, Pico {nr_pico}, kanaly {kanaly}, enkodery z Pico {nr_enk}, uniesienie {gora:g} mm\n")
         plik.write("# baza (kat programu): " + ", ".join(f"{s}={baza[s]:.2f}" for s in R.SERWA) + "\n")
         plik.write("# amplitudy: " + ", ".join(f"{s}={amp[s]}" for s in R.SERWA) + f"; predkosci {PREDKOSCI}; powtorzen {POWTORZEN}\n")
         plik.write("# enkN_raw: surowy odczyt AS5600 na kanale N multipleksera (0-4095; -1 blad I2C, -2 brak magnesu), kat = raw*360/4096; zapisane WSZYSTKIE 6 kanalow Pico\n")
@@ -185,7 +194,7 @@ def main():
                         poczatek = time.monotonic()
                         probek = 0
                         while time.monotonic() - poczatek < CZAS_NA_KAT_S:
-                            enk = odczytaj_enkodery(pico)
+                            enk = odczytaj_enkodery(pico_enk)
                             if enk is None:
                                 continue
                             od = time.monotonic() - poczatek
@@ -211,6 +220,8 @@ def main():
             robot.odetnij_wszystko()
             print("[zasilanie] noga ODCIETA")
         pico.zamknij()
+        if nr_enk != nr_pico:
+            pico_enk.zamknij()
         if plik:
             plik.close()
 
