@@ -9,7 +9,7 @@ startowej (jak --start-gora w robot.py; Enter = 0). Potem:
   2. sprawdza zakres: dla kazdego serwa (b, f, t) amplituda ruchu jest zmniejszana, jesli
      ktorys punkt wyszedlby poza zakres serwa albo poza dozwolony obszar nogi,
   3. po Enter wlacza zasilanie nogi i dla KAZDEGO serwa wykonuje ruch wokol pozycji startowej
-     (biodro +-30, uda +-20 stopni) z kilkoma predkosciami, kilka razy,
+     (biodro +-30, uda +-15 stopni) z kilkoma predkosciami, kilka razy,
   4. po dojechaniu do kazdego punktu odczytuje ramka E WSZYSTKIE 6 enkoderow Pico (takze innych nog),
   5. zapisuje wszystko do dane/pomiar_<noga>_<data>.csv i wypisuje podsumowanie
      (histereza, powtarzalnosc).
@@ -31,7 +31,7 @@ import robot as R  # noqa: E402  (robot.py z katalogu rpi)
 # numer Pico -> port (popraw na swoje; na malince zwykle /dev/ttyACM0 i /dev/ttyACM1)
 PORTY = {0: '/dev/ttyACM0', 1: '/dev/ttyACM1'}
 
-AMPLITUDY = {"b": 30.0, "f": 20.0, "t": 20.0}   # [st.] wokol pozycji startowej: biodro, udo F, udo T
+AMPLITUDY = {"b": 30.0, "f": 15.0, "t": 15.0}   # [st.] wokol pozycji startowej: biodro, udo F, udo T
 UKLAD = [0, 0.5, 1, 0.5, 0, -0.5, -1, -0.5, 0]  # kolejne cele jako ulamek amplitudy (kazdy punkt z obu stron)
 PREDKOSCI = [5, 10, 20, 30]                     # [st./s]; 30 = max rampa firmware (jeden skok)
 POWTORZEN = 2                                   # ile razy powtorzyc caly ukladu celow dla kazdej predkosci
