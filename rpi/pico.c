@@ -119,23 +119,31 @@ void pico_zamknij(pico_t *p)
     }
 }
 
-// Funkcja wlaczajaca/wylaczajaca zasilanie obu grup nog na kazdym Pico
-int pico_zasilanie(pico_t *p, int stan)
+// Funkcja wlaczajaca/wylaczajaca przekaznik jednej nogi (noga 0..3 jak w NOGI_CONFIG)
+int pico_przekaznik_nogi(pico_t *p, int noga, int stan)
 {
-    char ramka[32];
+    char ramka[16];
+    int nr = NOGI_CONFIG[noga].pico;
 
-    for (int i = 0; i < LICZBA_PICO; i++)
-    {
-        if (p->fd[i] == -1) { continue; }
+    if (p->fd[nr] == -1) { return 0; }
 
-        for (int lok = 0; lok < 2; lok++)
-        {
-            buduj_ramke_zasilanie(ramka, sizeof(ramka), lok, stan);
-            if (wyslij_linie_lacze(p->fd[i], ramka) == -1) { return -1; }
-        }
-    }
+    int n = buduj_ramke_zasilanie(ramka, sizeof(ramka), NOGI_CONFIG[noga].lok, stan);
+    if (n < 0 || n >= (int)sizeof(ramka)) { fprintf(stderr, "Pico %d: zla ramka przekaznika\n", nr); return KOD_BLAD_LACZA; }
 
-    return 0;
+    return wyslij_linie_lacze(p->fd[nr], ramka);
+}
+
+// Funkcja wlaczajaca/wylaczajaca przekaznik glowny (podlaczony do Pico 0)
+int pico_przekaznik_glowny(pico_t *p, int stan)
+{
+    char ramka[16];
+
+    if (p->fd[0] == -1) { return 0; }
+
+    int n = buduj_ramke_zasilanie(ramka, sizeof(ramka), 2, stan);
+    if (n < 0 || n >= (int)sizeof(ramka)) { fprintf(stderr, "Pico 0: zla ramka przekaznika glownego\n"); return KOD_BLAD_LACZA; }
+
+    return wyslij_linie_lacze(p->fd[0], ramka);
 }
 
 // Funkcja zamieniajaca S[noga][serwo] na tablice [pico][kanal]
@@ -214,4 +222,39 @@ int pico_ruch(pico_t *p, const double cel[LICZBA_PICO][KANALY_PICO], double pred
     if (k != 0) { return k; }
 
     return pico_czekaj(p, 0.3, kontrola, ctx);
+}
+
+// Wysyla pojedyncza ramke kata na kanal Pico
+static int wyslij_s(pico_t *p, int pico, int kanal, double kat)
+{
+    char ramka[32];
+
+    int n = buduj_ramke_kat(ramka, sizeof(ramka), kanal, (float)kat);
+    if (n < 0 || n >= (int)sizeof(ramka)) { fprintf(stderr, "Pico %d: zla ramka kata (kanal %d)\n", pico, kanal); return KOD_BLAD_LACZA; }
+
+    p->noga_gotowa[pico][kanal / 3] = 0;
+
+    return wyslij_linie_lacze(p->fd[pico], ramka);
+}
+
+// Funkcja czekajaca az pico zglosi, ze noga doszla do celu
+int pico_czekaj_na_noge(pico_t *p, int noga, double limit_s)
+{
+    int nr = NOGI_CONFIG[noga].pico;
+    int lok = NOGI_CONFIG[noga].lok;
+    double koniec = teraz() + limit_s;
+
+    while (!p->noga_gotowa[nr][lok])
+    {
+        if (teraz() > koniec)
+        {
+            fprintf(stderr, "Pico %d: brak zgloszenia, ze noga %s doszla do celu\n", nr, SKROT_NOGI[noga]);
+            return KOD_BLAD_LACZA;
+        }
+
+        int k = pico_czekaj(p, 0.02, NULL, NULL);
+        if (k != 0) { return k; }
+    }
+
+    return 0;
 }
