@@ -15,7 +15,7 @@
 typedef struct
 {
     uint8_t numer_pinu;
-    float offset_deg; // kat wzgledem srodka serwa
+    float offset_deg;
 
 }serwo_t;
 

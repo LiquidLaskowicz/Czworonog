@@ -131,9 +131,9 @@ int main()
 
         uint32_t teraz = time_us_32();
         
-        if (teraz - czas_ostatniej_rampy >= OKRES_RAMPY_US) 
+        if (teraz - czas_ostatniego_kroku_rampy >= OKRES_RAMPY_US) 
         {    
-            czas_ostatniej_rampy = teraz;
+            czas_ostatniego_kroku_rampy = teraz;
 
             for (int i = 0; i < LICZBA_SERW; i++)
                 {
