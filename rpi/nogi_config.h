@@ -62,5 +62,6 @@ typedef struct
 
 extern const model_nogi_t MODEL_NOGI;
 extern const noga_config_t NOGI_CONFIG[LICZBA_NOG];
+extern const char *const SKROT_NOGI[LICZBA_NOG];
 
 #endif

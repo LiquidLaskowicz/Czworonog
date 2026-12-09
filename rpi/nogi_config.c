@@ -1,6 +1,8 @@
 // Biblioteki
 #include "nogi_config.h"
 
+const char *const SKROT_NOGI[LICZBA_NOG] = {"PL", "PP", "TL", "TP"};
+
 // Geometryczny model nogi
 const model_nogi_t MODEL_NOGI =
 {
