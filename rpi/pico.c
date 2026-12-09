@@ -40,6 +40,7 @@ int pico_czekaj(pico_t *p, double sekundy, kontrola_fn kontrola, void *ctx)
     while (teraz() < koniec)
     {
         if (p->przerwij != NULL && *p->przerwij) { return KOD_PRZERWANO; }
+
         struct pollfd fds[LICZBA_PICO];
         for (int i = 0; i < LICZBA_PICO; i++)
         {
@@ -48,22 +49,31 @@ int pico_czekaj(pico_t *p, double sekundy, kontrola_fn kontrola, void *ctx)
             fds[i].revents = 0;
         }
 
-    for (int i = 0; i < LICZBA_PICO; i++)
-    {
-        if (fds[i].revents & (POLLHUP | POLLERR | POLLNVAL))
+        poll(fds, LICZBA_PICO, 20);
+
+        for (int i = 0; i < LICZBA_PICO; i++)
         {
-            fprintf(stderr, "Pico %d: rozlaczone\n", i);
-            return KOD_BLAD_LACZA;
-        }
-        if (fds[i].revents & POLLIN)
-        {
-            if (obsluz_linie(p, i) == KOD_BLAD_LACZA)
+            if (fds[i].revents & (POLLHUP | POLLERR | POLLNVAL))
             {
-                fprintf(stderr, "Pico %d: blad odczytu\n", i);
+                fprintf(stderr, "Pico %d: rozlaczone\n", i);
                 return KOD_BLAD_LACZA;
             }
+            if (fds[i].revents & POLLIN)
+            {
+                if (obsluz_linie(p, i) == KOD_BLAD_LACZA)
+                {
+                    fprintf(stderr, "Pico %d: blad odczytu\n", i);
+                    return KOD_BLAD_LACZA;
+                }
+            }
         }
-    }
+
+        if (p->przy_czekaniu != NULL) { p->przy_czekaniu(p->przy_czekaniu_ctx); }
+        if (kontrola != NULL)
+        {
+            int k = kontrola(ctx);
+            if (k != 0) { return k; }
+        }
     }
 
     return 0;
