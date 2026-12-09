@@ -4,6 +4,8 @@
 // Biblioteki
 #include "nogi_config.h"
 
+extern const int STRONA[LICZBA_NOG];
+
 // Stan nog robota
 typedef struct
 {

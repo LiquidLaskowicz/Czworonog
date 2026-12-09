@@ -8,7 +8,7 @@
 
 // Deklaracje funkcji
 static const double ZERO_S[3] = {0.0, 90.0, 90.0};
-static const int STRONA[LICZBA_NOG] = {1, -1, 1, -1};
+const int STRONA[LICZBA_NOG] = {1, -1, 1, -1};
 static const double PRZESUNIECIE_MM[LICZBA_NOG] = {-24.1, -24.1, 24.1, 24.1};
 
 // Funkcja zerujaca stan
