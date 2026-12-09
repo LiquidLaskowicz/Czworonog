@@ -12,7 +12,9 @@ int robot_init(robot_t *r)
         return -1;
     }
 
-    for (int i = 0; i < LICZBA_PICO; i++) { r->pico.fd[i] = -1; }
+    for (int i = 0; i < LICZBA_PICO; i++) { r->pico.fd[i] = -1; r->pico.dlugosc[i] = 0; }
+    r->pico.przy_czekaniu = NULL;
+    r->pico.przy_czekaniu_ctx = NULL;
 
     r->imu = NULL;
     stan_zeruj(&r->stan);
