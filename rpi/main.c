@@ -134,9 +134,7 @@ static void wroc_do_pozy(chod_t *c)
 
     memset(r->model.kor, 0, sizeof(r->model.kor));
     stan_zeruj(&r->stan);
-    r->licznik = 0;
     c->petla_ok = 1;
-    c->problemy = 0;
 }
 
 // Funkcja mierzaca odniesienie IMU ("prosto") przy stojacym robocie

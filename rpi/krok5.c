@@ -219,12 +219,12 @@ int chod_do_pozy_stania(chod_t *c, double predkosc)
 }
 
 // Etap z funkcja kontrolna
-int chod_etap(chod_t *c, const char *nazwa, const stan_t *nowy, kontrola_t k, double predkosc, int cicho)
+int chod_etap(chod_t *c, const char *nazwa, const stan_t *nowy, kontrola_t k, double predkosc)
 {
     c->r->kontrola = k.fn;
     c->r->kontrola_ctx = k.ctx;
 
-    return robot_etap(c->r, nazwa, nowy, predkosc, cicho);
+    return robot_etap(c->r, nazwa, nowy, predkosc);
 }
 
 // Funkcja dodajaca korekty do model.kor i przesuwajaca nogi 
@@ -362,7 +362,7 @@ int chod_poziom(chod_t *c, int noga, kontrola_t k)
     robot_t *r = c->r;
     const chod_param_t *p = &c->p;
 
-    if (!c->petla_ok || r->imu == NULL || r->tylko_sprawdz) { return 0; }
+    if (!c->petla_ok || r->imu == NULL) { return 0; }
 
     int ma_pop = 0;
     double pop = 0.0;
@@ -558,7 +558,7 @@ int chod_opusc(chod_t *c, int D, double h, double wypchnij, kontrola_t kt)
     cel_k.podniesienie[D] = 0.0;
     cel_k.skrocenie_nogi[D] = -wypchnij * h;
 
-    if (r->tylko_sprawdz || r->imu == NULL || p->kontakt <= 0.0 || p->kontakt_krokow < 2)
+    if (r->imu == NULL || p->kontakt <= 0.0 || p->kontakt_krokow < 2)
     {
         return chod_etap(c, nazwa, &cel_k, kt, 0, 0);
     }
@@ -591,18 +591,6 @@ int chod_opusc(chod_t *c, int D, double h, double wypchnij, kontrola_t kt)
     }
 
     return 0;
-}
-
-// Wynik etapu w trybie "tylko sprawdz": zla faza jest tylko liczona i algorytm idzie dalej; poza tym kod wraca bez zmian
-static int dalej(chod_t *c, int kod)
-{
-    if (c->r->tylko_sprawdz && kod == ROBOT_BLAD_STANU)
-    {
-        c->problemy++;
-        return 0;
-    }
-
-    return kod;
 }
 
 // Kontekst kontroli podczas pochylenia: zwykla kontrola IMU plus przerwanie, gdy przechyl w kierunku pochylenia przekroczy cel
@@ -651,14 +639,13 @@ static int kontrola_pochylenia(void *ctx)
     return 0;
 }
 
-// Funkcja przenoszaca jedna noge n z podanymi parametrami: wychylenie, pochylenie (z regulacja IMU), uniesienie, krok, opuszczenie, powrot
+// Pochylenie startuje od ulamka h, reszte dobiera regulacja z IMU
 int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
 {
     robot_t *r = c->r;
     const chod_param_t *p = &c->p;
     int D = n;
     int A = 3 - n;
-    int suchy = r->tylko_sprawdz;
     int imu = (r->imu != NULL);
     char nazwa[256];
     int kod;
@@ -666,10 +653,9 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
     double g[2];
     wzmocnienie(D, &g[0], &g[1]);
     double gn = hypot(g[0], g[1]);
-    double u[2] = {g[0] / gn, g[1] / gn};                   // kierunek (roll, pitch) obrotu: stopa D w gore, A w dol
-    double gain0 = (1.0 + np->wypchnij) * gn * p->wsp_modelu;   // st. przechylu na 1 mm skrocenia A (z wypchnieciem N), z poprawka na luzy
-    // Na robocie pochylenie startuje od ulamka h i dochodzi z IMU; w trybie tylko_sprawdz sprawdzamy od razu PELNE h (najgorszy przypadek)
-    double h = np->kat > 0.0 ? fmin(np->max_h, (suchy ? 1.0 : p->start_ulamek) * np->kat / gain0) : 0.0;
+    double u[2] = {g[0] / gn, g[1] / gn};
+    double gain0 = (1.0 + np->wypchnij) * gn * p->wsp_modelu;
+    double h = np->kat > 0.0 ? fmin(np->max_h, p->start_ulamek * np->kat / gain0) : 0.0;
 
     kontrola_imu_t kb_p;
     kontrola_pochylenia_t kp = {chod_kontrola_ref(c, &kb_p), r->imu, {c->ref[0], c->ref[1]}, {u[0], u[1]}, np->kat, p->przekr_kata, D, A, c->komunikat, sizeof(c->komunikat)};
@@ -716,7 +702,7 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
         if (kod != 0) { return kod; }
     }
 
-    if (imu && !suchy && np->kat > 0.0)
+    if (imu && np->kat > 0.0)
     {
         kod = chod_regul_kata(c, D, A, np, &h, u, gain0, kontrola);
         if (kod != 0) { return kod; }
@@ -725,7 +711,7 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
     // Od tej chwili kontrola wzgledem przechylu tuz przed uniesieniem (nie wzgledem pozy stania)
     kontrola_imu_t kb_t;
     kontrola_t kt = {NULL, NULL};
-    if (imu && !suchy)
+    if (imu)
     {
         double e[2];
         kod = chod_zmierz(c, "przed_uniesieniem", kontrola, e);
@@ -887,13 +873,6 @@ int chod_poza_startowa(chod_t *c)
         printf("\n");
     }
 
-    if (r->tylko_sprawdz)
-    {
-        r->licznik++;
-        printf("[%d] powrot do pozy startowej (korekty z regulacji kasowane)\n", r->licznik);
-        return 0;
-    }
-
     if (ile > 0)
     {
         int kod = chod_koryguj(c, zm, ile, kontrola, p->predkosc);
@@ -945,27 +924,4 @@ int chod_przebieg(chod_t *c)
     }
 
     return 0;
-}
-
-// Podsumowanie trybu "tylko sprawdz": ile faz, ktore byly poza obszarem, zakresy stop i wzmocnienie nog
-void chod_podsumowanie_sprawdzenia(const chod_t *c)
-{
-    const robot_t *r = c->r;
-    const chod_param_t *p = &c->p;
-
-    if (c->problemy > 0) { printf("Sprawdzono %d faz (%d cykli): %d faz POZA obszarem nog.\n", r->licznik, p->cykle, c->problemy); }
-    else { printf("Sprawdzono %d faz (%d cykli): wszystko w obszarach nog.\n", r->licznik, p->cykle); }
-
-    for (int n = 0; n < LICZBA_NOG; n++)
-    {
-        printf("   %s: stopa x %.0f..%.0f, y %.0f..%.0f mm\n", SKROT_NOGI[n], r->zakres[n][0], r->zakres[n][1], r->zakres[n][2], r->zakres[n][3]);
-    }
-
-    for (int n = 0; n < LICZBA_NOG; n++)
-    {
-        double g[2];
-        wzmocnienie(n, &g[0], &g[1]);
-        printf("   %s: 1 mm dluzszej nogi = roll %+.3f, pitch %+.3f st.  (przy kacie %g st. h = %.1f mm)\n", SKROT_NOGI[n], g[0], g[1], p->kat,
-               p->kat / ((1.0 + p->wypchnij) * hypot(g[0], g[1]) * p->wsp_modelu));
-    }
 }
