@@ -74,7 +74,7 @@ stan_blad_t stan_sprawdz(const model_t *m, const stan_t *s, const double cog[2],
 
         w->stopa[n][0] = x;
         w->stopa[n][1] = y;
-        stopa_w_korpusie(n, x, u_bark, c->zero[SERWO_BARK], stopy[n]);
+        stopa_w_korpusie(n, x, u_bark, c->poza[SERWO_BARK], stopy[n]);
         podparcie[n] = (n != w->w_powietrzu);
     }
 

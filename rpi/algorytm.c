@@ -74,7 +74,7 @@ void stopy_nominalne(const model_t *m, double stopy[LICZBA_NOG][2])
         double al, ar, x, y, p[2];
         kin_alfy_z_u(n, u_f, u_t, &al, &ar);
         kin_pr(al, ar, &x, &y);
-        stopa_w_korpusie(n, x, u_bark, c->zero[SERWO_BARK], p);
+        stopa_w_korpusie(n, x, u_bark, c->poza[SERWO_BARK], p);
 
         stopy[n][0] = p[0] * 1000.0;
         stopy[n][1] = p[1] * 1000.0;

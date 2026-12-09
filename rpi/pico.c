@@ -18,15 +18,18 @@ static double teraz(void)
     return t.tv_sec + t.tv_nsec / 1e9;
 }
 
-// Odczytuje to co przyslalo Pico 
-static void obsluz_linie(pico_t *p, int nr)
+// Funkcja czytajaca jedna linie od pico
+static int obsluz_linie(pico_t *p, int nr)
 {
     int c = czytaj_linie_lacze(p->fd[nr], p->bufor[nr], sizeof(p->bufor[nr]), &p->dlugosc[nr]);
+    if (c == -1) { return KOD_BLAD_LACZA; }
+    if (c == 0) { return 0; }
 
-    if (c == 1 && strncmp(p->bufor[nr], "Odebrano:", 9) != 0 && strchr(p->bufor[nr], ',') == NULL)
-    {
-        fprintf(stderr, "   Pico %d: %s\n", nr, p->bufor[nr]);
-    }
+    int noga;
+    if (parsuj_ramke_gotowa(p->bufor[nr], &noga)) { p->noga_gotowa[nr][noga] = 1; }
+    else { fprintf(stderr, "pico %d: %s\n", nr, p->bufor[nr]); }
+
+    return 0;
 }
 
 // Funkcja czeka zadany czas, w czasie czekania czyta Pico i co ok. 20 ms wywoluje kontrole
@@ -45,19 +48,22 @@ int pico_czekaj(pico_t *p, double sekundy, kontrola_fn kontrola, void *ctx)
             fds[i].revents = 0;
         }
 
-        poll(fds, LICZBA_PICO, 20);
-
-        for (int i = 0; i < LICZBA_PICO; i++)
+    for (int i = 0; i < LICZBA_PICO; i++)
+    {
+        if (fds[i].revents & (POLLHUP | POLLERR | POLLNVAL))
         {
-            if (fds[i].revents & POLLIN) { obsluz_linie(p, i); }
+            fprintf(stderr, "Pico %d: rozlaczone\n", i);
+            return KOD_BLAD_LACZA;
         }
-
-        if (p->przy_czekaniu != NULL) { p->przy_czekaniu(p->przy_czekaniu_ctx); }
-        if (kontrola != NULL)
+        if (fds[i].revents & POLLIN)
         {
-            int k = kontrola(ctx);
-            if (k != 0) { return k; }
+            if (obsluz_linie(p, i) == KOD_BLAD_LACZA)
+            {
+                fprintf(stderr, "Pico %d: blad odczytu\n", i);
+                return KOD_BLAD_LACZA;
+            }
         }
+    }
     }
 
     return 0;
@@ -76,6 +82,8 @@ int pico_otworz(pico_t *p, const char *port0, const char *port1)
     {
         p->fd[i] = -1;
         p->dlugosc[i] = 0;
+        p->noga_gotowa[i][0] = 0;
+        p->noga_gotowa[i][1] = 0;
         for (int k = 0; k < KANALY_PICO; k++) { p->aktualne[i][k] = (k % 3 == 0) ? 0.0 : 90.0; }
     }
 
@@ -87,8 +95,7 @@ int pico_otworz(pico_t *p, const char *port0, const char *port1)
         if (p->fd[i] == -1) { pico_zamknij(p); return -1; }
     }
 
-    pico_czekaj(p, 1.5, NULL, NULL);
-    pico_czekaj(p, 0.3, NULL, NULL);
+    pico_czekaj(p, 2.0, NULL, NULL);
 
     return 0;
 }

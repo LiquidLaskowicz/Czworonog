@@ -115,8 +115,8 @@ int main()
                     }
                     if (parsuj_ramke_zasilanie(bufor, &numer_przekaznika, &stan))
                     {
-                        if (numer_przekaznika == 0) { przekaznik_zasilanie(PRZEKAZNIK_NOGA_A_PIN, stan == 1); }
-                        if (numer_przekaznika == 1) { przekaznik_zasilanie(PRZEKAZNIK_NOGA_B_PIN, stan == 1); }
+                        if (numer_przekaznika == 0) { przekaznik_zasilanie(PRZEKAZNIK_NOGA_0_PIN, stan == 1); }
+                        if (numer_przekaznika == 1) { przekaznik_zasilanie(PRZEKAZNIK_NOGA_1_PIN, stan == 1); }
                         if (numer_przekaznika == 2) { przekaznik_zasilanie(PRZEKAZNIK_GLOWNY_PIN, stan == 1); }
 
                     }
