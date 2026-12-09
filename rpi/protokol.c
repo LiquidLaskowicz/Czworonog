@@ -1,7 +1,6 @@
 // Biblioteki
 #include "protokol.h"
 #include <stdio.h>
-#include <inttypes.h>
 #include <stdlib.h>
 #include <math.h>
 
@@ -11,11 +10,19 @@ int buduj_ramke_kat(char *bufor, size_t rozmiar, int kanal, float kat)
     return snprintf(bufor, rozmiar, "S %d %.2f\n", kanal, kat);
 }
 
-// Funkcja parsujaca dane z pico
-int parsuj_telemetrie (const char *linia, uint32_t *czas_us, float *zadany, float *zmierzony, uint16_t *surowy)
+// Funkcja odczytujaca z ramki numer nogi, ktora doszla do zadanej pozycji
+int parsuj_ramke_gotowa(const char *linia, int *noga)
 {
-    int wczytane = sscanf(linia, "%" SCNu32 ",%f,%f,%" SCNu16, czas_us, zadany, zmierzony, surowy);
-    return wczytane == 4;
+    int n;
+    int pozycja;
+
+    if (sscanf(linia, "G %d%n", &n, &pozycja) != 1) { return 0; }
+    if (linia[pozycja] != '\0') { return 0; }
+    if (n < 0 || n > 1) { return 0; }
+
+    *noga = n;
+
+    return 1;
 }
 
 // Funkcja odczytuje z ramki kanal i wartosc kata
@@ -72,4 +79,16 @@ int buduj_ramke_zasilanie(char *bufor, size_t rozmiar, int numer_przekaznika, in
 int buduj_ramke_gotowa(char *bufor, size_t rozmiar, int noga)
 {
     return snprintf(bufor, rozmiar, "G %d\n", noga);
+}
+
+// Funkcja budujaca ramke ruchu przegubu chwytaka
+int buduj_ramke_chwytak_ruch(char *bufor, size_t rozmiar, int przegub, float kat)
+{
+    return snprintf(bufor, rozmiar, "R %d %.2f\n", przegub, kat);
+}
+
+// Funkcja budujaca ramke chwytu
+int buduj_ramke_chwytak_chwyt(char *bufor, size_t rozmiar, int chwyc)
+{
+    return snprintf(bufor, rozmiar, "RO %d\n", chwyc);
 }
