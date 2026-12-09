@@ -11,8 +11,6 @@
 #define LICZBA_SERW 6
 #define PREDKOSC_MAX_DEG_S 30.0f
 #define OKRES_RAMPY_US 20000
-#define LIMIT_BARK_DEG 90.0f
-#define LIMIT_UDO_DEG 90.0f
 #define LICZBA_NOG 2
 #define SERWA_NA_NOGE 3
 
@@ -29,16 +27,12 @@ int main()
         {   // Kanal 0: barkL
             .numer_pinu = 0,
             .kierunek = 1,
-            .kat_minimalny_deg = -LIMIT_BARK_DEG,
-            .kat_maksymalny_deg = LIMIT_BARK_DEG,
             .trym_zera_us = 0
         },
 
         {   // Kanal 1: udo_FL
             .numer_pinu = 1,
             .kierunek = 1,
-            .kat_minimalny_deg = -LIMIT_UDO_DEG,
-            .kat_maksymalny_deg = LIMIT_UDO_DEG,
             .trym_zera_us = 0,
             .offset_deg = 90
         },
@@ -46,8 +40,6 @@ int main()
         {   // Kanal 2: udo_BL
             .numer_pinu = 2,
             .kierunek = 1,
-            .kat_minimalny_deg = -LIMIT_UDO_DEG,
-            .kat_maksymalny_deg = LIMIT_UDO_DEG,
             .trym_zera_us = 0,
             .offset_deg = 90
         },
@@ -55,8 +47,6 @@ int main()
         {   // Kanal 3: barkR
             .numer_pinu = 3,
             .kierunek = 1,
-            .kat_minimalny_deg = -LIMIT_BARK_DEG,
-            .kat_maksymalny_deg = LIMIT_BARK_DEG,
             .trym_zera_us = 0,
             .offset_deg = 0
         },
@@ -64,8 +54,6 @@ int main()
         {   // Kanal 4: udo_FR
             .numer_pinu = 4,
             .kierunek = 1,
-            .kat_minimalny_deg = -LIMIT_UDO_DEG,
-            .kat_maksymalny_deg = LIMIT_UDO_DEG,
             .trym_zera_us = 0,
             .offset_deg = 90
         },
@@ -73,8 +61,6 @@ int main()
         {   // Kanal 5: udo_BR
             .numer_pinu = 5,
             .kierunek = 1,
-            .kat_minimalny_deg = -LIMIT_UDO_DEG,
-            .kat_maksymalny_deg = LIMIT_UDO_DEG,
             .trym_zera_us = 0,
             .offset_deg = 90
         }

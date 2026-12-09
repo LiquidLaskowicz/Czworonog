@@ -16,8 +16,6 @@ typedef struct
 {
     uint8_t numer_pinu;
     int8_t kierunek;
-    float kat_minimalny_deg;
-    float kat_maksymalny_deg;
     float trym_zera_us; // korekta zera serwa
     float offset_deg; // kat wzgledem srodka serwa
 
