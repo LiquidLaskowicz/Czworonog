@@ -36,5 +36,8 @@ typedef struct
 void stan_zeruj(stan_t *s);
 int model_init(model_t *m);
 int model_cel_nogi(const model_t *m, int noga, const stan_t *s, double S[3]);
+double stan_zmiana(const stan_t *a, const stan_t *b);
+int stan_liczba_ramek(const stan_t *a, const stan_t *b, double podkrok);
+void stan_interpoluj(const stan_t *a, const stan_t *b, double u, stan_t *wynik);
 
 #endif

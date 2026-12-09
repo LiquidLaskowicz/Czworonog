@@ -76,3 +76,39 @@ int model_cel_nogi(const model_t *m, int noga, const stan_t *s, double S[3])
 
     return 1;
 }
+
+// Najwieksza zmiana ktorejkolwiek wielkosci stanu miedzy a i b
+double stan_zmiana(const stan_t *a, const stan_t *b)
+{
+    double zmiana = fabs(b->przechylenie - a->przechylenie);
+
+    for (int i = 0; i < LICZBA_NOG; i++)
+    {
+        zmiana = fmax(zmiana, fabs(b->x[i] - a->x[i]));
+        zmiana = fmax(zmiana, fabs(b->podniesienie[i] - a->podniesienie[i]));
+        zmiana = fmax(zmiana, fabs(b->skrocenie_nogi[i] - a->skrocenie_nogi[i]));
+    }
+
+    return zmiana;
+}
+
+// Na ile ramek podzielic przejazd z a do b
+int stan_liczba_ramek(const stan_t *a, const stan_t *b, double podkrok)
+{
+    int k = (int)ceil(stan_zmiana(a, b) / podkrok);
+
+    return k < 1 ? 1 : k;
+}
+
+// Stan posredni
+void stan_interpoluj(const stan_t *a, const stan_t *b, double u, stan_t *wynik)
+{
+    wynik->przechylenie = a->przechylenie + u * (b->przechylenie - a->przechylenie);
+
+    for (int i = 0; i < LICZBA_NOG; i++)
+    {
+        wynik->x[i] = a->x[i] + u * (b->x[i] - a->x[i]);
+        wynik->podniesienie[i] = a->podniesienie[i] + u * (b->podniesienie[i] - a->podniesienie[i]);
+        wynik->skrocenie_nogi[i] = a->skrocenie_nogi[i] + u * (b->skrocenie_nogi[i] - a->skrocenie_nogi[i]);
+    }
+}
