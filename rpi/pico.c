@@ -163,7 +163,10 @@ static int wyslij_s(pico_t *p, int pico, int kanal, double kat)
 {
     char ramka[32];
 
-    buduj_ramke_kat(ramka, sizeof(ramka), kanal, (float)kat);
+    int n = buduj_ramke_kat(ramka, sizeof(ramka), kanal, (float)kat);
+    if (n < 0 || n >= (int)sizeof(ramka)) { fprintf(stderr, "Pico %d: zla ramka kata (kanal %d)\n", pico, kanal); return KOD_BLAD_LACZA; }
+
+    p->noga_gotowa[pico][kanal / 3] = 0;
 
     return wyslij_linie_lacze(p->fd[pico], ramka);
 }
@@ -222,19 +225,6 @@ int pico_ruch(pico_t *p, const double cel[LICZBA_PICO][KANALY_PICO], double pred
     if (k != 0) { return k; }
 
     return pico_czekaj(p, 0.3, kontrola, ctx);
-}
-
-// Wysyla pojedyncza ramke kata na kanal Pico
-static int wyslij_s(pico_t *p, int pico, int kanal, double kat)
-{
-    char ramka[32];
-
-    int n = buduj_ramke_kat(ramka, sizeof(ramka), kanal, (float)kat);
-    if (n < 0 || n >= (int)sizeof(ramka)) { fprintf(stderr, "Pico %d: zla ramka kata (kanal %d)\n", pico, kanal); return KOD_BLAD_LACZA; }
-
-    p->noga_gotowa[pico][kanal / 3] = 0;
-
-    return wyslij_linie_lacze(p->fd[pico], ramka);
 }
 
 // Funkcja czekajaca az pico zglosi, ze noga doszla do celu
