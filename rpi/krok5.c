@@ -105,6 +105,7 @@ void chod_init(chod_t *c, robot_t *r)
     for (int i = 0; i < LICZBA_NOG; i++) { c->kor0[i] = 0.0; }
     c->petla_ok = 1;
     c->komunikat[0] = '\0';
+    c->problemy = 0;
 }
 
 // Funkcja kontrolna IMU wolana w czasie ruchu

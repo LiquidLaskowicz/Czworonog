@@ -46,6 +46,7 @@ int robot_init(robot_t *r)
     r->kontrola = NULL;
     r->kontrola_ctx = NULL;
     r->najgorszy_margines = NAN;
+    r->zakres_ok = 0;
     r->opis_bledu[0] = '\0';
 
     wynik_stanu_t w;
@@ -55,6 +56,7 @@ int robot_init(robot_t *r)
         snprintf(r->opis_bledu, sizeof(r->opis_bledu), "poza stania: %s", opis);
         return -1;
     }
+    zakres_dodaj(r, &w);
 
     return 0;
 }
@@ -112,6 +114,7 @@ int robot_etap(robot_t *r, const char *nazwa, const stan_t *nowy, double predkos
             return ROBOT_BLAD_STANU;
         }
 
+        zakres_dodaj(r, &w);
         if (w.margines < najgorszy) { najgorszy = w.margines; noga_najgorsza = w.w_powietrzu; }
     }
 
