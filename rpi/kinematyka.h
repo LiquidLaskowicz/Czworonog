@@ -21,6 +21,7 @@ typedef enum
     KIN_KOLANO,
     KIN_STOPA_MIN,
     KIN_STOPA_MAX
+    
 } kin_powod_t;
 
 // Deklaracje funkcji

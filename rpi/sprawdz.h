@@ -27,6 +27,7 @@ typedef struct
 } wynik_stanu_t;
 
 // Deklaracje funkcji
+stan_blad_t noga_sprawdz(int n, const double S[3], double stopa[2], char *opis, size_t rozmiar);
 stan_blad_t stan_sprawdz(const model_t *m, const stan_t *s, const double cog[2], wynik_stanu_t *w, char *opis, size_t rozmiar);
 void stopa_w_korpusie(int noga, double x_mm, double bark_u, double bark_zero, double wynik[2]);
 

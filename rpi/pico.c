@@ -248,3 +248,20 @@ int pico_czekaj_na_noge(pico_t *p, int noga, double limit_s)
 
     return 0;
 }
+
+// Funkcja wysylajaca od razu katy S jednej nogi (bez interpolacji, plynny ruch robi rampa na Pico)
+int pico_wyslij_noge(pico_t *p, int noga, const double S[3])
+{
+    int nr = NOGI_CONFIG[noga].pico;
+
+    if (p->fd[nr] == -1) { return 0; }
+
+    for (int s = 0; s < 3; s++)
+    {
+        int kanal = 3 * NOGI_CONFIG[noga].lok + s;
+        if (wyslij_s(p, nr, kanal, S[s]) != 0) { return KOD_BLAD_LACZA; }
+        p->aktualne[nr][kanal] = S[s];
+    }
+
+    return 0;
+}
