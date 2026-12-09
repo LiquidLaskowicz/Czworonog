@@ -5,6 +5,12 @@
 #include <stddef.h>
 #include "model.h"
 
+// Definicje parametrow
+#define ROZSTAW_L 0.345
+#define ROZSTAW_W 0.273
+
+extern const int BIODRO[LICZBA_NOG][2];
+
 typedef enum
 {
     STAN_OK = 0,
@@ -23,5 +29,6 @@ typedef struct
 
 // Deklaracje funkcji
 stan_blad_t stan_sprawdz(const model_t *m, const stan_t *s, const double cog[2], wynik_stanu_t *w, char *opis, size_t rozmiar);
+void stopa_w_korpusie(int noga, double x_mm, double bark_u, double bark_zero, double wynik[2]);
 
 #endif

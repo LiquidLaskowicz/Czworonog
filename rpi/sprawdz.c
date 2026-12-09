@@ -6,14 +6,12 @@
 #include <stdio.h>
 
 // Definicje parametrow
-#define ROZSTAW_L 0.345
-#define ROZSTAW_W 0.273
 #define ZERO_S_UDO 90.0
 
-static const int BIODRO[LICZBA_NOG][2] = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+const int BIODRO[LICZBA_NOG][2] = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
 
 // Polozenie stopy w ukladzie korpusu
-static void stopa_w_korpusie(int noga, double x_mm, double bark_u, double bark_zero, double wynik[2])
+void stopa_w_korpusie(int noga, double x_mm, double bark_u, double bark_zero, double wynik[2])
 {
     wynik[0] = BIODRO[noga][0] * ROZSTAW_L / 2 + x_mm / 1000.0;
     wynik[1] = BIODRO[noga][1] * (ROZSTAW_W / 2 + WYSOKOSC_BARK_STOPA * tan((bark_u - bark_zero) * (PI / 180.0)));
