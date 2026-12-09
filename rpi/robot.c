@@ -3,6 +3,22 @@
 #include <math.h>
 #include <stdio.h>
 
+// Funkcja zapisujaca polozenia stop z jednej sprawdzonej ramki do zakresow
+static void zakres_dodaj(robot_t *r, const wynik_stanu_t *w)
+{
+    for (int n = 0; n < LICZBA_NOG; n++)
+    {
+        double x = w->stopa[n][0];
+        double y = w->stopa[n][1];
+        double *z = r->zakres[n];
+
+        if (!r->zakres_ok) { z[0] = z[1] = x; z[2] = z[3] = y; }
+        else { z[0] = fmin(z[0], x); z[1] = fmax(z[1], x); z[2] = fmin(z[2], y); z[3] = fmax(z[3], y); }
+    }
+
+    r->zakres_ok = 1;
+}
+
 // Funkcja ustawiajaca wartosci domyslne i sprawdzajaca poze stania
 int robot_init(robot_t *r)
 {

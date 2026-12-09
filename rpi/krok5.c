@@ -3,6 +3,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <time.h>
+#include "kinematyka.h"
 
 // Aktualny czas w sekundach
 static double teraz(void)
@@ -788,4 +789,165 @@ int chod_noga(chod_t *c, int n)
            SKROT_NOGI[n], np.wychyl, SKROT_NOGI[3 - n], np.bok, np.kat, np.max_h, np.wypchnij);
 
     return chod_noga_jedna(c, n, &np);
+}
+
+// Funkcja odpychajaca: wszystkie 4 stopy do tylu o dlugosc kroku (korpus jedzie do przodu)
+int chod_odepchniecie(chod_t *c)
+{
+    robot_t *r = c->r;
+    const chod_param_t *p = &c->p;
+    char nazwa[160];
+    char dod[64] = "";
+
+    stan_t s = r->stan;
+    for (int k = 0; k < LICZBA_NOG; k++) { s.x[k] -= p->dlugosc + p->nadmiar; }
+
+    kontrola_imu_t kb;
+    kontrola_t kontrola = chod_kontrola_ref(c, &kb);
+
+    if (p->nadmiar != 0.0) { snprintf(dod, sizeof(dod), " (w tym %g mm zapasu)", p->nadmiar); }
+    snprintf(nazwa, sizeof(nazwa), "odepchniecie: 4 stopy o %g mm do tylu%s (korpus do przodu)", p->dlugosc + p->nadmiar, dod);
+
+    int kod = dalej(c, chod_etap(c, nazwa, &s, kontrola, 0, 0));
+    if (kod != 0) { return kod; }
+
+    return chod_poziom(c, -1, kontrola);
+}
+
+// Funkcja cofajaca zapas po ostatniej nodze: 4 stopy o nadmiar do przodu (korpus cofa sie o zapas)
+int chod_powrot(chod_t *c)
+{
+    robot_t *r = c->r;
+    const chod_param_t *p = &c->p;
+    char nazwa[160];
+
+    if (p->nadmiar == 0.0) { return 0; }
+
+    stan_t s = r->stan;
+    for (int k = 0; k < LICZBA_NOG; k++) { s.x[k] += p->nadmiar; }
+
+    kontrola_imu_t kb;
+    kontrola_t kontrola = chod_kontrola_ref(c, &kb);
+
+    snprintf(nazwa, sizeof(nazwa), "powrot: 4 stopy o %g mm do przodu (korpus cofa sie o zapas)", p->nadmiar);
+    int kod = dalej(c, chod_etap(c, nazwa, &s, kontrola, 0, 0));
+    if (kod != 0) { return kod; }
+
+    return chod_poziom(c, -1, kontrola);
+}
+
+// Funkcja konczaca cykl: wraca JAWNIE do pozy startowej - korekty z regulacji kasowane do wartosci startowych, stopy x i korpus juz sa jak na starcie
+int chod_poza_startowa(chod_t *c)
+{
+    robot_t *r = c->r;
+    const chod_param_t *p = &c->p;
+
+    if (p->bez_powrotu_start) { return 0; }
+
+    kontrola_imu_t kb;
+    kontrola_t kontrola = chod_kontrola_ref(c, &kb);
+
+    stan_t s = r->stan;
+    s.przechylenie = 0.0;
+    for (int k = 0; k < LICZBA_NOG; k++) { s.skrocenie_nogi[k] = 0.0; s.podniesienie[k] = 0.0; }
+
+    korekta_t zm[2 * LICZBA_NOG];
+    int ile = 0;
+    for (int n = 0; n < LICZBA_NOG; n++)
+    {
+        if (fabs(c->kor0[n] - r->model.kor[n][1]) > 0.3) { zm[ile].noga = n; zm[ile].dx = 0.0; zm[ile].dy = c->kor0[n] - r->model.kor[n][1]; ile++; }
+    }
+    for (int n = 0; n < LICZBA_NOG; n++)
+    {
+        if (fabs(r->model.kor[n][0]) > 0.3) { zm[ile].noga = n; zm[ile].dx = -r->model.kor[n][0]; zm[ile].dy = 0.0; ile++; }
+    }
+
+    if (ile > 0)
+    {
+        printf("   poza startowa: kasuje korekty z regulacji: ");
+        for (int i = 0; i < ile; i++) { printf("%s%s x %+.1f y %+.1f", i > 0 ? ", " : "", SKROT_NOGI[zm[i].noga], zm[i].dx, zm[i].dy); }
+        printf("\n");
+    }
+
+    if (r->tylko_sprawdz)
+    {
+        r->licznik++;
+        printf("[%d] powrot do pozy startowej (korekty z regulacji kasowane)\n", r->licznik);
+        return 0;
+    }
+
+    if (ile > 0)
+    {
+        int kod = chod_koryguj(c, zm, ile, kontrola, p->predkosc);
+        if (kod != 0) { return kod; }
+    }
+
+    int kod = chod_etap(c, "powrot do pozy startowej", &s, kontrola, 0, 0);
+    if (kod != 0) { return kod; }
+
+    if (r->imu == NULL) { return 0; }
+
+    double e[2];
+    kod = chod_zmierz(c, "poza_startowa", kontrola, e);
+    if (kod != 0) { return kod; }
+    printf("   poza startowa: roll %+.1f, pitch %+.1f st. wzgledem odniesienia\n", e[0], e[1]);
+
+    return chod_poziom(c, -1, kontrola);
+}
+
+// Funkcja wykonujaca zadana liczbe cykli: dwie pierwsze nogi, odepchniecie, dwie pozostale, powrot, poza startowa
+int chod_przebieg(chod_t *c)
+{
+    const chod_param_t *p = &c->p;
+
+    for (int cykl = 0; cykl < p->cykle; cykl++)
+    {
+        int kod;
+
+        for (int i = 0; i < 2; i++)
+        {
+            kod = chod_noga(c, p->kolejnosc[i]);
+            if (kod != 0) { return kod; }
+        }
+
+        kod = chod_odepchniecie(c);
+        if (kod != 0) { return kod; }
+
+        for (int i = 2; i < LICZBA_NOG; i++)
+        {
+            kod = chod_noga(c, p->kolejnosc[i]);
+            if (kod != 0) { return kod; }
+        }
+
+        kod = chod_powrot(c);
+        if (kod != 0) { return kod; }
+
+        kod = chod_poza_startowa(c);
+        if (kod != 0) { return kod; }
+    }
+
+    return 0;
+}
+
+// Podsumowanie trybu "tylko sprawdz": ile faz, ktore byly poza obszarem, zakresy stop i wzmocnienie nog
+void chod_podsumowanie_sprawdzenia(const chod_t *c)
+{
+    const robot_t *r = c->r;
+    const chod_param_t *p = &c->p;
+
+    if (c->problemy > 0) { printf("Sprawdzono %d faz (%d cykli): %d faz POZA obszarem nog.\n", r->licznik, p->cykle, c->problemy); }
+    else { printf("Sprawdzono %d faz (%d cykli): wszystko w obszarach nog.\n", r->licznik, p->cykle); }
+
+    for (int n = 0; n < LICZBA_NOG; n++)
+    {
+        printf("   %s: stopa x %.0f..%.0f, y %.0f..%.0f mm\n", SKROT_NOGI[n], r->zakres[n][0], r->zakres[n][1], r->zakres[n][2], r->zakres[n][3]);
+    }
+
+    for (int n = 0; n < LICZBA_NOG; n++)
+    {
+        double g[2];
+        wzmocnienie(n, &g[0], &g[1]);
+        printf("   %s: 1 mm dluzszej nogi = roll %+.3f, pitch %+.3f st.  (przy kacie %g st. h = %.1f mm)\n", SKROT_NOGI[n], g[0], g[1], p->kat,
+               p->kat / ((1.0 + p->wypchnij) * hypot(g[0], g[1]) * p->wsp_modelu));
+    }
 }
