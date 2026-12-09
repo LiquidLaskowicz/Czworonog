@@ -105,7 +105,6 @@ void chod_init(chod_t *c, robot_t *r)
     for (int i = 0; i < LICZBA_NOG; i++) { c->kor0[i] = 0.0; }
     c->petla_ok = 1;
     c->komunikat[0] = '\0';
-    c->problemy = 0;
 }
 
 // Funkcja kontrolna IMU wolana w czasie ruchu
@@ -247,7 +246,7 @@ int chod_koryguj(chod_t *c, const korekta_t *zm, int ile, kontrola_t k, double p
 
     // Ten sam stan, ale z nowymi korektami: etap sprawdzi jedna ramke i dojedzie do niej
     stan_t ten_sam = r->stan;
-    int kod = chod_etap(c, "korekta", &ten_sam, k, predkosc, 1);
+    int kod = chod_etap(c, "korekta", &ten_sam, k, predkosc);
 
     if (kod == ROBOT_BLAD_STANU)
     {
@@ -328,7 +327,7 @@ int chod_regul_kata(chod_t *c, int D, int A, const noga_param_t *np, double *h, 
             stan_t n1 = r->stan;
             n1.skrocenie_nogi[A] = przeg;
             n1.skrocenie_nogi[D] = -np->wypchnij * przeg;
-            kod = chod_etap(c, "pochylenie (przeregulowanie)", &n1, k, p->predkosc_petla, 1);
+            kod = chod_etap(c, "pochylenie (przeregulowanie)", &n1, k, p->predkosc_petla);
             if (kod == ROBOT_BLAD_STANU)
             {
                 printf("   pochylenie: poprawka wyszlaby poza obszar nogi, nie robie jej: %s\n", r->opis_bledu);
@@ -341,7 +340,7 @@ int chod_regul_kata(chod_t *c, int D, int A, const noga_param_t *np, double *h, 
         stan_t n2 = r->stan;
         n2.skrocenie_nogi[A] = h_nowe;
         n2.skrocenie_nogi[D] = -np->wypchnij * h_nowe;
-        kod = chod_etap(c, "pochylenie (poprawka)", &n2, k, p->predkosc_petla, 1);
+        kod = chod_etap(c, "pochylenie (poprawka)", &n2, k, p->predkosc_petla);
         if (kod == ROBOT_BLAD_STANU)
         {
             printf("   pochylenie: poprawka wyszlaby poza obszar nogi, nie robie jej: %s\n", r->opis_bledu);
@@ -560,7 +559,7 @@ int chod_opusc(chod_t *c, int D, double h, double wypchnij, kontrola_t kt)
 
     if (r->imu == NULL || p->kontakt <= 0.0 || p->kontakt_krokow < 2)
     {
-        return chod_etap(c, nazwa, &cel_k, kt, 0, 0);
+        return chod_etap(c, nazwa, &cel_k, kt, 0);
     }
 
     stan_t st0 = r->stan;
@@ -580,7 +579,7 @@ int chod_opusc(chod_t *c, int D, double h, double wypchnij, kontrola_t kt)
         s.skrocenie_nogi[D] = st0.skrocenie_nogi[D] + f * (cel_k.skrocenie_nogi[D] - st0.skrocenie_nogi[D]);
 
         kk.zmiana = 0.0;
-        kod = chod_etap(c, nazwa, &s, k, p->predkosc_petla, i > 1);
+        kod = chod_etap(c, nazwa, &s, k, p->predkosc_petla);
         if (kod != 0) { return kod; }
 
         if (kk.zmiana > p->kontakt && i < n_k)
@@ -687,7 +686,7 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
         if (np->bok != 0.0) { snprintf(opis_b, sizeof(opis_b), "%g mm w bok ku %s", np->bok, SKROT_NOGI[A]); }
         snprintf(nazwa, sizeof(nazwa), "%s: wychylenie korpusu: %s%s%s (stopy stoja)", SKROT_NOGI[D], opis_w, (np->wychyl != 0.0 && np->bok != 0.0) ? " + " : "", opis_b);
 
-        kod = dalej(c, chod_etap(c, nazwa, &s, kontrola, 0, 0));
+        kod = dalej(c, chod_etap(c, nazwa, &s, kontrola, 0));
         if (kod != 0) { return kod; }
     }
 
@@ -698,7 +697,7 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
     {
         snprintf(nazwa, sizeof(nazwa), "%s: pochylenie ku %s (%s w gore o %.1f mm, %s wypchnieta w dol o %.1f mm, cel %g st.)",
                  SKROT_NOGI[D], SKROT_NOGI[A], SKROT_NOGI[A], h, SKROT_NOGI[D], np->wypchnij * h, np->kat);
-        kod = dalej(c, chod_etap(c, nazwa, &s, kontrola, 0, 0));
+        kod = dalej(c, chod_etap(c, nazwa, &s, kontrola, 0));
         if (kod != 0) { return kod; }
     }
 
@@ -725,13 +724,13 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
     s.skrocenie_nogi[D] = 0.0;
     s.podniesienie[D] = p->unies;
     snprintf(nazwa, sizeof(nazwa), "%s: uniesienie o %g mm (z wypchnietej pozycji)", SKROT_NOGI[D], p->unies);
-    kod = dalej(c, chod_etap(c, nazwa, &s, kt, 0, 0));
+    kod = dalej(c, chod_etap(c, nazwa, &s, kt, 0));
     if (kod != 0) { return kod; }
 
     s = r->stan;
     s.x[D] += p->dlugosc;
     snprintf(nazwa, sizeof(nazwa), "%s: do przodu o %g mm", SKROT_NOGI[D], p->dlugosc);
-    kod = dalej(c, chod_etap(c, nazwa, &s, kt, 0, 0));
+    kod = dalej(c, chod_etap(c, nazwa, &s, kt, 0));
     if (kod != 0) { return kod; }
 
     kod = dalej(c, chod_opusc(c, D, h, np->wypchnij, kt));
@@ -744,13 +743,13 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
         s.skrocenie_nogi[D] = 0.0;
         s.podniesienie[D] = 0.0;
         snprintf(nazwa, sizeof(nazwa), "%s: wraca w dol z zapasem na luzy (%g mm dalej), %s sie prostuje", SKROT_NOGI[A], p->luz, SKROT_NOGI[D]);
-        kod = dalej(c, chod_etap(c, nazwa, &s, kontrola, 0, 0));
+        kod = dalej(c, chod_etap(c, nazwa, &s, kontrola, 0));
         if (kod != 0) { return kod; }
 
         s = r->stan;
         s.skrocenie_nogi[A] = 0.0;
         snprintf(nazwa, sizeof(nazwa), "%s: wraca na miejsce (po zapasie na luzy)", SKROT_NOGI[A]);
-        kod = dalej(c, chod_etap(c, nazwa, &s, kontrola, 0, 0));
+        kod = dalej(c, chod_etap(c, nazwa, &s, kontrola, 0));
         if (kod != 0) { return kod; }
     }
     else
@@ -760,7 +759,7 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
         s.skrocenie_nogi[D] = 0.0;
         s.podniesienie[D] = 0.0;
         snprintf(nazwa, sizeof(nazwa), "%s: wraca w dol, %s sie prostuje", SKROT_NOGI[A], SKROT_NOGI[D]);
-        kod = dalej(c, chod_etap(c, nazwa, &s, kontrola, 0, 0));
+        kod = dalej(c, chod_etap(c, nazwa, &s, kontrola, 0));
         if (kod != 0) { return kod; }
     }
 
@@ -770,7 +769,7 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
         s.przechylenie = 0.0;
         for (int k = 0; k < LICZBA_NOG; k++) { s.x[k] += bf; }
         snprintf(nazwa, sizeof(nazwa), "%s: korpus z powrotem na srodek (stopy stoja)", SKROT_NOGI[D]);
-        kod = dalej(c, chod_etap(c, nazwa, &s, kontrola, 0, 0));
+        kod = dalej(c, chod_etap(c, nazwa, &s, kontrola, 0));
         if (kod != 0) { return kod; }
     }
 
@@ -812,7 +811,7 @@ int chod_odepchniecie(chod_t *c)
     if (p->nadmiar != 0.0) { snprintf(dod, sizeof(dod), " (w tym %g mm zapasu)", p->nadmiar); }
     snprintf(nazwa, sizeof(nazwa), "odepchniecie: 4 stopy o %g mm do tylu%s (korpus do przodu)", p->dlugosc + p->nadmiar, dod);
 
-    int kod = dalej(c, chod_etap(c, nazwa, &s, kontrola, 0, 0));
+    int kod = dalej(c, chod_etap(c, nazwa, &s, kontrola, 0));
     if (kod != 0) { return kod; }
 
     return chod_poziom(c, -1, kontrola);
@@ -834,7 +833,7 @@ int chod_powrot(chod_t *c)
     kontrola_t kontrola = chod_kontrola_ref(c, &kb);
 
     snprintf(nazwa, sizeof(nazwa), "powrot: 4 stopy o %g mm do przodu (korpus cofa sie o zapas)", p->nadmiar);
-    int kod = dalej(c, chod_etap(c, nazwa, &s, kontrola, 0, 0));
+    int kod = dalej(c, chod_etap(c, nazwa, &s, kontrola, 0));
     if (kod != 0) { return kod; }
 
     return chod_poziom(c, -1, kontrola);
@@ -879,7 +878,7 @@ int chod_poza_startowa(chod_t *c)
         if (kod != 0) { return kod; }
     }
 
-    int kod = chod_etap(c, "powrot do pozy startowej", &s, kontrola, 0, 0);
+    int kod = chod_etap(c, "powrot do pozy startowej", &s, kontrola, 0);
     if (kod != 0) { return kod; }
 
     if (r->imu == NULL) { return 0; }
