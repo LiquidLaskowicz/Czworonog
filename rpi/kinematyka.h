@@ -21,5 +21,10 @@
 void kinematyka_init(void);
 int kin_odw_noga(double fu, double fw, double *thF, double *thB);
 int kin_nogi_serwa(int noga, double przechyl, double podniesienie, double *bark_deg, double *udo_F_deg, double *udo_B_deg, double przod);
+void kin_lokcie(double al, double ar, double el[2], double er[2]);
+void kin_fk(double al, double ar, double *x, double *y);
+double kin_kat_stopy(double al, double ar);
+void kin_alfy_z_u(int noga, double uf, double ut, double *al, double *ar);
+void kin_u_z_alfy(int noga, double al, double ar, double *uf, double *ut);
 
 #endif

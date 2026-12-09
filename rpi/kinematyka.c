@@ -1,6 +1,7 @@
 // Biblioteki
 #include "kinematyka.h"
 #include <math.h>
+#include "nogi_config.h"
 
 // Zmienne
 static double kat_dom_F;
@@ -166,4 +167,76 @@ int kin_nogi_serwa(int noga, double przechyl, double podniesienie, double *bark_
     *udo_B_deg = OFFSET_UDA_DEG + ZNAK[noga] * rad_na_stopnie(thB);
 
     return 1;
+}
+
+// Wylicza kat w stopniach z cosinusa
+static double arccos_deg(double v)
+{
+    if (v > 1.0) { v = 1.0; }
+    if (v < -1.0) { v = -1.0; }
+
+    return acos(v) * (180.0 / PI);
+}
+
+// Funkcja liczaca polozenie lokci
+void kin_lokcie(double al, double ar, double el[2], double er[2])
+{
+    double alr = al * (PI / 180.0);
+    double arr = ar * (PI / 180.0);
+
+    el[0] = -MODEL_NOGI.rozst_serw / 2 - MODEL_NOGI.udo_dlug * cos(alr);
+    el[1] = MODEL_NOGI.udo_dlug * sin(alr);
+    er[0] = MODEL_NOGI.rozst_serw / 2 + MODEL_NOGI.udo_dlug * cos(arr);
+    er[1] = MODEL_NOGI.udo_dlug * sin(arr);
+}
+
+// Kinematyka prosta
+void kin_pr(double al, double ar, double *x, double *y)
+{
+    double el[2];
+    double er[2];
+    kin_lokcie(al, ar, el, er);
+
+    double vx = er[0] - el[0];
+    double vy = er[1] - el[1];
+    double d = hypot(vx, vy);
+    double mx = (el[0] + er[0]) / 2;
+    double my = (el[1] + er[1]) / 2;
+    double h = sqrt(fmax(0.0, MODEL_NOGI.lydka_dlug * MODEL_NOGI.lydka_dlug - (d / 2) * (d / 2)));
+    double nx = -vy / d;
+    double ny = vx / d;
+
+    double c1x = mx + h * nx;
+    double c1y = my + h * ny;
+    double c2x = mx - h * nx;
+    double c2y = my - h * ny;
+
+    if (c1y > c2y) { *x = c1x; *y = c1y; }
+    else { *x = c2x; *y = c2y; }
+}
+
+// Kat przy stopie
+double kin_kat_stopy(double al, double ar)
+{
+    double el[2];
+    double er[2];
+    kin_lokcie(al, ar, el, er);
+
+    double d = hypot(er[0] - el[0], er[1] - el[1]);
+
+    return acos_deg(1 - d * d / (2 * MODEL_NOGI.lydka_dlug * MODEL_NOGI.lydka_dlug));
+}
+
+// Kat programu serw ud -> kat geometryczny uda
+void kin_alfy_z_u(int noga, double uf, double ut, double *al, double *ar)
+{
+    *al = 90.0 + NOGI_CONFIG[noga].pion_t - ut;
+    *ar = 90.0 + NOGI_CONFIG[noga].pion_f - uf;
+}
+
+// Katy ud na katy programu
+void kin_u_z_alfy(int noga, double al, double ar, double *uf, double *ut)
+{
+    *uf = 90.0 + NOGI_CONFIG[noga].pion_f - ar;
+    *ut = 90.0 + NOGI_CONFIG[noga].pion_t - al;
 }
