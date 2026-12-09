@@ -489,3 +489,87 @@ int chod_poziom(chod_t *c, int noga, kontrola_t k)
 
     return 0;
 }
+
+// Kontekst kontroli podczas opuszczania nogi: zwykla kontrola IMU plus sledzenie, o ile zmienil sie przechyl od chwili przed opuszczaniem
+typedef struct
+{
+    kontrola_t baza;               // kontrola IMU (moze byc pusta)
+    imu_t *imu;
+    double ref[2];                 // odczyt IMU w pozie stania
+    double bm[2];                  // przechyl tuz przed opuszczaniem (wzgledem pozy stania)
+    double zmiana;                 // najwieksza zmiana przechylu od bm w biezacym kroku [st.]
+    char *opis;
+    size_t rozmiar;
+} kontrola_kontaktu_t;
+
+static int kontrola_kontaktu(void *ctx)
+{
+    kontrola_kontaktu_t *k = (kontrola_kontaktu_t *)ctx;
+
+    if (k->baza.fn != NULL)
+    {
+        int kod = k->baza.fn(k->baza.ctx);
+        if (kod != 0) { return kod; }
+    }
+
+    double roll, pitch;
+    if (imu_aktualny(k->imu, teraz(), &roll, &pitch) == -1)
+    {
+        snprintf(k->opis, k->rozmiar, "IMU: brak swiezych odczytow (czujnik odlaczony?)");
+        return KOD_PRZECHYL;
+    }
+
+    double d = hypot(roll - k->ref[0] - k->bm[0], pitch - k->ref[1] - k->bm[1]);
+    if (d > k->zmiana) { k->zmiana = d; }
+
+    return 0;
+}
+
+// Funkcja opuszczajaca przeniesiona noge D
+// Z IMU na biezaco: gdy stopa dotknie ziemi (przechyl zmieni sie o p->kontakt st.), noga nie schodzi nizej
+int chod_opusc(chod_t *c, int D, double h, double wypchnij, kontrola_t kt)
+{
+    robot_t *r = c->r;
+    const chod_param_t *p = &c->p;
+    char nazwa[96];
+
+    snprintf(nazwa, sizeof(nazwa), "%s: opuszczenie (na wysokosc sprzed uniesienia, korpus nadal pochylony)", SKROT_NOGI[D]);
+
+    stan_t cel_k = r->stan;
+    cel_k.podniesienie[D] = 0.0;
+    cel_k.skrocenie_nogi[D] = -wypchnij * h;
+
+    if (r->tylko_sprawdz || r->imu == NULL || p->kontakt <= 0.0 || p->kontakt_krokow < 2)
+    {
+        return chod_etap(c, nazwa, &cel_k, kt, 0, 0);
+    }
+
+    stan_t st0 = r->stan;
+    double bm[2];
+    int kod = chod_zmierz(c, "przed_opuszczeniem", kt, bm);
+    if (kod != 0) { return kod; }
+
+    kontrola_kontaktu_t kk = {kt, r->imu, {c->ref[0], c->ref[1]}, {bm[0], bm[1]}, 0.0, c->komunikat, sizeof(c->komunikat)};
+    kontrola_t k = {kontrola_kontaktu, &kk};
+
+    int n_k = p->kontakt_krokow;
+    for (int i = 1; i <= n_k; i++)
+    {
+        double f = (double)i / n_k;
+        stan_t s = st0;
+        s.podniesienie[D] = st0.podniesienie[D] + f * (cel_k.podniesienie[D] - st0.podniesienie[D]);
+        s.skrocenie_nogi[D] = st0.skrocenie_nogi[D] + f * (cel_k.skrocenie_nogi[D] - st0.skrocenie_nogi[D]);
+
+        kk.zmiana = 0.0;
+        kod = chod_etap(c, nazwa, &s, k, p->predkosc_petla, i > 1);
+        if (kod != 0) { return kod; }
+
+        if (kk.zmiana > p->kontakt && i < n_k)
+        {
+            printf("   opuszczenie: stopa %s dotknela ziemi po %.0f%% drogi (zmiana przechylu %.1f st.) - nizej nie schodze\n", SKROT_NOGI[D], f * 100.0, kk.zmiana);
+            break;
+        }
+    }
+
+    return 0;
+}

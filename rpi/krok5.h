@@ -106,6 +106,7 @@ int kontrola_imu_zero(void *ctx);
 kontrola_t chod_kontrola(chod_t *c, kontrola_imu_t *bufor, const double baza[2], double prog);
 kontrola_t chod_kontrola_ref(chod_t *c, kontrola_imu_t *bufor);
 int chod_zmierz(chod_t *c, const char *etykieta, kontrola_t k, double wynik[2]);
+int chod_opusc(chod_t *c, int D, double h, double wypchnij, kontrola_t kt);
 int chod_etap(chod_t *c, const char *nazwa, const stan_t *nowy, kontrola_t k, double predkosc, int cicho);
 int chod_koryguj(chod_t *c, const korekta_t *zm, int ile, kontrola_t k, double predkosc);
 int chod_regul_kata(chod_t *c, int D, int A, const noga_param_t *np, double *h, const double u[2], double gain0, kontrola_t k);
