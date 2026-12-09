@@ -67,3 +67,9 @@ int buduj_ramke_zasilanie(char *bufor, size_t rozmiar, int numer_przekaznika, in
 {
     return snprintf(bufor, rozmiar, "Z %d %d\n", numer_przekaznika, stan);
 }
+
+// Funkcja budujaca ramke mowiaca ze noga doszla do zadanej pozycji
+int buduj_ramke_gotowa(char *bufor, size_t rozmiar, int noga)
+{
+    return snprintf(bufor, rozmiar, "G %d\n", noga);
+}
