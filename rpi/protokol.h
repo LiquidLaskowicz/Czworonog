@@ -11,5 +11,6 @@ int parsuj_telemetrie(const char *linia, uint32_t *czas_us, float *zadany, float
 int parsuj_ramke_kat(const char *linia, int *kanal, float *kat);
 int parsuj_ramke_zasilanie(const char *linia, int *numer_przekaznika, int *stan);
 int buduj_ramke_zasilanie(char *bufor, size_t rozmiar, int numer_przekaznika, int stan);
+int buduj_ramke_gotowa(char *bufor, size_t rozmiar, int noga);
 
 #endif

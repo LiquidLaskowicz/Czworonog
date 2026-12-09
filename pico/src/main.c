@@ -6,13 +6,15 @@
 #include "protokol.h"
 #include "przekaznik.h"
 
-// Stale
+// Definicje parametrow
 #define ROZMIAR_BUFORA 32
 #define LICZBA_SERW 6
 #define PREDKOSC_MAX_DEG_S 30.0f
 #define OKRES_RAMPY_US 20000
 #define LIMIT_BARK_DEG 90.0f
 #define LIMIT_UDO_DEG 90.0f
+#define LICZBA_NOG 2
+#define SERWA_NA_NOGE 3
 
 // Main
 int main()
@@ -80,6 +82,7 @@ int main()
 
     float aktualny_kat[LICZBA_SERW];
     float cel_kat[LICZBA_SERW];
+    bool noga_w_ruchu[LICZBA_NOG] = {false, false};
 
     for(int i = 0; i < LICZBA_SERW; i++)
     {
@@ -132,6 +135,7 @@ int main()
                     if (parsuj_ramke_kat(bufor, &kanal, &kat) && kanal < LICZBA_SERW)
                     {
                         cel_kat[kanal] = kat;
+                        noga_w_ruchu[kanal / SERWA_NA_NOGE] = true;
                     }
                     if (parsuj_ramke_zasilanie(bufor, &numer_przekaznika, &stan))
                     {
@@ -159,15 +163,34 @@ int main()
 
             for (int i = 0; i < LICZBA_SERW; i++)
                 {
-                    float roznica_kat;
+                    float roznica_kat = cel_kat[i] - aktualny_kat[i];
 
-                    roznica_kat = cel_kat[i] - aktualny_kat[i];
-                    if (roznica_kat > krok) { roznica_kat = krok; }
-                    if (roznica_kat < -krok) { roznica_kat = -krok; }
+                    if (roznica_kat > krok) { aktualny_kat[i] += krok; }
+                    else if (roznica_kat < -krok) { aktualny_kat[i] -= krok; }
+                    else { aktualny_kat[i] = cel_kat[i]; }
 
-                    aktualny_kat[i] += roznica_kat;
                     serwo_ustaw_kat(&serwa[i], aktualny_kat[i]);
                 }
+
+            for (int n = 0; n < LICZBA_NOG; n++)
+            {
+                if (!noga_w_ruchu[n]) { continue; }
+
+                bool na_miejscu = true;
+                for (int s = 0; s < SERWA_NA_NOGE; s++)
+                {
+                    int i = n * SERWA_NA_NOGE + s;
+                    if (aktualny_kat[i] != cel_kat[i]) { na_miejscu = false; }
+                }
+
+                if (na_miejscu)
+                {
+                    char ramka[8];
+                    buduj_ramke_gotowa(ramka, sizeof(ramka), n);
+                    fputs(ramka, stdout);
+                    noga_w_ruchu[n] = false;
+                }
+            }
         }
     }
 
