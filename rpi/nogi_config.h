@@ -7,6 +7,7 @@
 #endif
 #define BRAK_LIMITU 1e9
 #define MAX_SCISK 4
+#define LIMIT_PROGRAMOWY_DEG 90.0
 #define ZAKRES_SERWA_DEG 90.0
 #define LIMIT_BARKU_DEG 35.0
 #define MARGINES_ZAKRESU_DEG 0.3
