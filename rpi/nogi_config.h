@@ -7,8 +7,8 @@
 #endif
 #define BRAK_LIMITU 1e9
 #define MAX_SCISK 4
-#define MAX_PKT_BLOKADY 8
-#define LIMIT_PROGRAMOWY_DEG 90.0
+#define ZAKRES_SERWA_DEG 90.0
+#define LIMIT_BARKU_DEG 35.0
 #define MARGINES_ZAKRESU_DEG 0.3
 #define ZAPAS_STOPY_DEG 2.0
 
@@ -21,14 +21,7 @@ typedef struct
     double u_t;
 } scisk_t;
 
-typedef struct
-{
-    int n;
-    int kb;
-    int kt;
-    double pkt_b[MAX_PKT_BLOKADY];
-    double pkt_t[MAX_PKT_BLOKADY];
-} blokada_t;
+
 
 typedef struct
 {
@@ -42,7 +35,6 @@ typedef struct
     double pion_t;
     int n_scisk;
     scisk_t scisk[MAX_SCISK];
-    blokada_t blokada;
     double poza[3];
 } noga_config_t;
 

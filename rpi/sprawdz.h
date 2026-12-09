@@ -17,7 +17,6 @@ typedef enum
     STAN_POZA_ZASIEGIEM,
     STAN_LIMIT_BARKU,
     STAN_POZA_OBSZAREM,
-    STAN_BLOKADA
 } stan_blad_t;
 
 typedef struct
