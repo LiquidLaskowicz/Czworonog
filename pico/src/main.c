@@ -18,8 +18,8 @@
 // Main
 int main()
 {
-    przekaznik_init(PRZEKAZNIK_NOGA_A_PIN);
-    przekaznik_init(PRZEKAZNIK_NOGA_B_PIN);
+    przekaznik_init(PRZEKAZNIK_NOGA_0_PIN);
+    przekaznik_init(PRZEKAZNIK_NOGA_1_PIN);
     przekaznik_init(PRZEKAZNIK_GLOWNY_PIN);
     stdio_init_all();
 
