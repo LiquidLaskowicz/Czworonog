@@ -3,23 +3,6 @@
 #include <math.h>
 #include "nogi_config.h"
 
-
-
-static const double PRZESUNIECIE_PLASZCZYZNY[4] = 
-{
-    -0.0241,
-    -0.0241,
-     0.0241,
-     0.0241
-};
-static const int ZNAK[4] =
-{
-     1,
-    -1,
-    -1,
-     1
-};
-
 // Wylicza kat w stopniach z cosinusa
 static double arccos_deg(double v)
 {
