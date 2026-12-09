@@ -77,6 +77,7 @@ typedef struct
     int petla_ok;
     char komunikat[192];
     int problemy;
+    double poza_stania[LICZBA_PICO][KANALY_PICO];   // komendy S pozy stania (do powrotu po przerwaniu)
 } chod_t;
 
 typedef struct
@@ -119,5 +120,7 @@ int chod_etap(chod_t *c, const char *nazwa, const stan_t *nowy, kontrola_t k, do
 int chod_koryguj(chod_t *c, const korekta_t *zm, int ile, kontrola_t k, double predkosc);
 int chod_regul_kata(chod_t *c, int D, int A, const noga_param_t *np, double *h, const double u[2], double gain0, kontrola_t k);
 int chod_poziom(chod_t *c, int noga, kontrola_t k);
+void chod_zapisz_poze_stania(chod_t *c);
+int chod_do_pozy_stania(chod_t *c, double predkosc);
 
 #endif

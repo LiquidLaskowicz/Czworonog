@@ -201,6 +201,23 @@ int chod_zmierz(chod_t *c, const char *etykieta, kontrola_t k, double wynik[2])
     return 0;
 }
 
+// Funkcja zapisujaca komendy S pozy stania (przy zerowych korektach), do ktorych wracamy po przerwaniu
+void chod_zapisz_poze_stania(chod_t *c)
+{
+    stan_t zero;
+    double S[LICZBA_NOG][3];
+
+    stan_zeruj(&zero);
+    for (int n = 0; n < LICZBA_NOG; n++) { model_cel_nogi(&c->r->model, n, &zero, S[n]); }
+    pico_cel_z_s(S, c->poza_stania);
+}
+
+// Funkcja wracajaca do pozy stania bez sprawdzania ramek (jak ruch() w Pythonie po przerwaniu)
+int chod_do_pozy_stania(chod_t *c, double predkosc)
+{
+    return pico_ruch(&c->r->pico, c->poza_stania, predkosc, NULL, NULL);
+}
+
 // Etap z funkcja kontrolna
 int chod_etap(chod_t *c, const char *nazwa, const stan_t *nowy, kontrola_t k, double predkosc, int cicho)
 {
