@@ -22,7 +22,6 @@ typedef struct
     double y0;
     double uf0;
     double ut0;
-    double beta0;
     double v0;
     double off;
     double poza_s[3];
