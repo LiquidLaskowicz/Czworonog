@@ -115,19 +115,17 @@ int kontrola_imu_zero(void *ctx)
 
     if (imu_aktualny(k->imu, teraz(), &roll, &pitch) == -1)
     {
-        snprintf(k->opis, k->rozmiar, "IMU: brak swiezych odczytow (czujnik odlaczony?)");
+        snprintf(k->opis, k->rozmiar, "IMU: brak  odczytow\n");
         return KOD_PRZECHYL;
     }
 
     if (fabs(roll - k->zero[0]) > k->bezwzgl || fabs(pitch - k->zero[1]) > k->bezwzgl)
     {
-        snprintf(k->opis, k->rozmiar, "korpus przechylony wzgledem pozy stania: roll %+.1f, pitch %+.1f st. (limit %g)", roll - k->zero[0], pitch - k->zero[1], k->bezwzgl);
         return KOD_PRZECHYL;
     }
 
     if (fabs(roll - k->baza[0]) > k->prog || fabs(pitch - k->baza[1]) > k->prog)
     {
-        snprintf(k->opis, k->rozmiar, "przechyl korpusu: roll %+.1f, pitch %+.1f st. (prog %g)", roll - k->baza[0], pitch - k->baza[1], k->prog);
         return KOD_PRZECHYL;
     }
 
@@ -177,7 +175,7 @@ int chod_zmierz(chod_t *c, const char *etykieta, kontrola_t k, double wynik[2])
         double d_roll, d_pitch;
         if (imu_rozrzut(r->imu, teraz(), 0.4, &d_roll, &d_pitch) == -1)
         {
-            snprintf(c->komunikat, sizeof(c->komunikat), "IMU: brak swiezych odczytow (czujnik odlaczony?)");
+            snprintf(c->komunikat, sizeof(c->komunikat), "IMU: brak  odczytow\n");
             return KOD_PRZECHYL;
         }
 
@@ -190,7 +188,7 @@ int chod_zmierz(chod_t *c, const char *etykieta, kontrola_t k, double wynik[2])
     double roll, pitch;
     if (imu_srednia(r->imu, teraz(), 0.5, &roll, &pitch) == -1)
     {
-        snprintf(c->komunikat, sizeof(c->komunikat), "IMU: brak swiezych odczytow (czujnik odlaczony?)");
+        snprintf(c->komunikat, sizeof(c->komunikat), "IMU: brak odczytow\n");
         return KOD_PRZECHYL;
     }
 
@@ -282,7 +280,7 @@ int chod_regul_kata(chod_t *c, int D, int A, const noga_param_t *np, double *h, 
 
         if (it == 0 && th < -fmax(p->tol, 0.5))
         {
-            snprintf(c->komunikat, sizeof(c->komunikat), "pochylenie poszlo w ODWROTNA strone (przechyl %+.1f st. zamiast %+g; roll %+.1f, pitch %+.1f) - zly znak osi IMU albo model nogi", th, np->kat, e[0], e[1]);
+            snprintf(c->komunikat, sizeof(c->komunikat), "pochylenie poszlo w odwrotna strone\n", th, np->kat, e[0], e[1]);
             return KOD_PRZECHYL;
         }
 
@@ -293,13 +291,11 @@ int chod_regul_kata(chod_t *c, int D, int A, const noga_param_t *np, double *h, 
 
         if (fabs(err) < p->tol)
         {
-            printf("   pochylenie: %+.1f st. (cel %g), h = %.1f mm - w tolerancji\n", th, np->kat, *h);
             return 0;
         }
 
         if (it == p->iter)
         {
-            printf("   pochylenie: po %d poprawkach %+.1f st. (cel %g, tol %g), h = %.1f mm - ide dalej\n", p->iter, th, np->kat, p->tol, *h);
             return 0;
         }
 
@@ -310,12 +306,8 @@ int chod_regul_kata(chod_t *c, int D, int A, const noga_param_t *np, double *h, 
         double d = h_nowe - *h;
         if (fabs(d) < 0.5)
         {
-            printf("   pochylenie: %+.1f st. (cel %g), ale ruch jest na granicy (max-h %g mm) - ide dalej\n", th, np->kat, np->max_h);
             return 0;
         }
-
-        printf("   pochylenie: %+.1f st. (cel %g)  ->  %s (skracana) %.1f -> %.1f mm, %s (wypychana) %.1f -> %.1f mm\n",
-               th, np->kat, SKROT_NOGI[A], *h, h_nowe, SKROT_NOGI[D], np->wypchnij * *h, np->wypchnij * h_nowe);
 
         pop_h = *h;
         pop_th = th;
@@ -330,7 +322,7 @@ int chod_regul_kata(chod_t *c, int D, int A, const noga_param_t *np, double *h, 
             kod = chod_etap(c, "pochylenie (przeregulowanie)", &n1, k, p->predkosc_petla);
             if (kod == ROBOT_BLAD_STANU)
             {
-                printf("   pochylenie: poprawka wyszlaby poza obszar nogi, nie robie jej: %s\n", r->opis_bledu);
+                printf("pochylenie: poprawka wyszlaby poza obszar nogi: %s\n", r->opis_bledu);
                 *h = r->stan.skrocenie_nogi[A];
                 return 0;
             }
@@ -343,7 +335,7 @@ int chod_regul_kata(chod_t *c, int D, int A, const noga_param_t *np, double *h, 
         kod = chod_etap(c, "pochylenie (poprawka)", &n2, k, p->predkosc_petla);
         if (kod == ROBOT_BLAD_STANU)
         {
-            printf("   pochylenie: poprawka wyszlaby poza obszar nogi, nie robie jej: %s\n", r->opis_bledu);
+            printf("pochylenie: poprawka wyszlaby poza obszar nogi: %s\n", r->opis_bledu);
             *h = r->stan.skrocenie_nogi[A];
             return 0;
         }
@@ -381,7 +373,7 @@ int chod_poziom(chod_t *c, int noga, kontrola_t k)
         if (ma_pop && blad > pop + p->blad_rosnie)
         {
             c->petla_ok = 0;
-            printf("   regulacja WYLACZONA: blad wzrosl po poprawce (%.1f -> %.1f st.) - zly znak osi IMU albo model nogi? Dalej bez regulacji.\n", pop, blad);
+            printf("regulacja WYLACZONA: blad wzrosl po poprawce (%.1f -> %.1f st.)\n", pop, blad);
             return 0;
         }
         pop = blad;
@@ -404,13 +396,11 @@ int chod_poziom(chod_t *c, int noga, kontrola_t k)
 
         if (ok)
         {
-            printf("   regulacja: roll %+.1f, pitch %+.1f st. - w tolerancji (%g)\n", er, ep, p->tol);
             return 0;
         }
 
         if (it == p->iter)
         {
-            printf("   regulacja: po %d poprawkach nadal roll %+.1f, pitch %+.1f st. (tol %g) - ide dalej\n", p->iter, er, ep, p->tol);
             return 0;
         }
 
@@ -448,27 +438,8 @@ int chod_poziom(chod_t *c, int noga, kontrola_t k)
 
         if (!jakies)
         {
-            printf("   regulacja: roll %+.1f, pitch %+.1f st., ale poprawki sa za male albo na granicy (max-kor %g mm) - ide dalej\n", er, ep, p->max_kor);
             return 0;
         }
-
-        printf("   regulacja: roll %+.1f, pitch %+.1f st.  ->  poprawki y [mm]:", er, ep);
-        int pierwsza = 1;
-        for (int n = 0; n < LICZBA_NOG; n++)
-        {
-            if (d[n] != 0.0) { printf("%s %s %+.1f", pierwsza ? "" : ",", SKROT_NOGI[n], d[n]); pierwsza = 0; }
-        }
-        if (jakies_male)
-        {
-            printf("  (z przeregulowaniem %g mm:", p->przereg);
-            pierwsza = 1;
-            for (int n = 0; n < LICZBA_NOG; n++)
-            {
-                if (male[n]) { printf("%s %s", pierwsza ? "" : ",", SKROT_NOGI[n]); pierwsza = 0; }
-            }
-            printf(")");
-        }
-        printf("\n");
 
         korekta_t zm[LICZBA_NOG];
         for (int n = 0; n < LICZBA_NOG; n++)
@@ -481,7 +452,7 @@ int chod_poziom(chod_t *c, int noga, kontrola_t k)
         kod = chod_koryguj(c, zm, LICZBA_NOG, k, p->predkosc_petla);
         if (kod == ROBOT_BLAD_STANU)
         {
-            printf("   regulacja: poprawka wyszlaby poza obszar nogi, nie robie jej: %s\n", r->opis_bledu);
+            printf("poprawka wyszlaby poza obszar nogi: %s\n", r->opis_bledu);
             return 0;
         }
         if (kod != 0) { return kod; }
@@ -498,7 +469,7 @@ int chod_poziom(chod_t *c, int noga, kontrola_t k)
             kod = chod_koryguj(c, wr, ile, k, p->predkosc_petla);
             if (kod == ROBOT_BLAD_STANU)
             {
-                printf("   regulacja: poprawka wyszlaby poza obszar nogi, nie robie jej: %s\n", r->opis_bledu);
+                printf("poprawka wyszlaby poza obszar nogi: %s\n", r->opis_bledu);
                 return 0;
             }
             if (kod != 0) { return kod; }
@@ -533,7 +504,7 @@ static int kontrola_kontaktu(void *ctx)
     double roll, pitch;
     if (imu_aktualny(k->imu, teraz(), &roll, &pitch) == -1)
     {
-        snprintf(k->opis, k->rozmiar, "IMU: brak swiezych odczytow (czujnik odlaczony?)");
+        snprintf(k->opis, k->rozmiar, "IMU: brak odczytow\n");
         return KOD_PRZECHYL;
     }
 
@@ -550,8 +521,6 @@ int chod_opusc(chod_t *c, int D, double h, double wypchnij, kontrola_t kt)
     robot_t *r = c->r;
     const chod_param_t *p = &c->p;
     char nazwa[96];
-
-    snprintf(nazwa, sizeof(nazwa), "%s: opuszczenie (na wysokosc sprzed uniesienia, korpus nadal pochylony)", SKROT_NOGI[D]);
 
     stan_t cel_k = r->stan;
     cel_k.podniesienie[D] = 0.0;
@@ -584,7 +553,6 @@ int chod_opusc(chod_t *c, int D, double h, double wypchnij, kontrola_t kt)
 
         if (kk.zmiana > p->kontakt && i < n_k)
         {
-            printf("   opuszczenie: stopa %s dotknela ziemi po %.0f%% drogi (zmiana przechylu %.1f st.) - nizej nie schodze\n", SKROT_NOGI[D], f * 100.0, kk.zmiana);
             break;
         }
     }
@@ -592,13 +560,12 @@ int chod_opusc(chod_t *c, int D, double h, double wypchnij, kontrola_t kt)
     return 0;
 }
 
-// Kontekst kontroli podczas pochylenia: zwykla kontrola IMU plus przerwanie, gdy przechyl w kierunku pochylenia przekroczy cel
 typedef struct
 {
     kontrola_t baza;
     imu_t *imu;
     double ref[2];
-    double u[2];                   // kierunek (roll, pitch) pochylenia
+    double u[2];
     double kat;
     double przekr;
     int D;
@@ -622,15 +589,12 @@ static int kontrola_pochylenia(void *ctx)
         double roll, pitch;
         if (imu_aktualny(k->imu, teraz(), &roll, &pitch) == -1)
         {
-            snprintf(k->opis, k->rozmiar, "IMU: brak swiezych odczytow (czujnik odlaczony?)");
             return KOD_PRZECHYL;
         }
 
         double th = (roll - k->ref[0]) * k->u[0] + (pitch - k->ref[1]) * k->u[1];
         if (th > k->kat + k->przekr)
         {
-            snprintf(k->opis, k->rozmiar, "pochylenie %s->%s przekroczylo cel: %+.1f st. (cel %g, limit +%g); roll %+.1f, pitch %+.1f",
-                     SKROT_NOGI[k->D], SKROT_NOGI[k->A], th, k->kat, k->przekr, roll - k->ref[0], pitch - k->ref[1]);
             return KOD_PRZECHYL;
         }
     }
@@ -677,14 +641,11 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
     if (np->bok != 0.0 || np->wychyl != 0.0)
     {
         stan_t s = r->stan;
-        s.przechylenie = -STRONA[A] * np->bok - bl;        // + = korpus w prawo wzgledem stop; bok: do strony nogi A, wychyl: wzdluz normalnej ku A
-        for (int k = 0; k < LICZBA_NOG; k++) { s.x[k] -= bf; }     // korpus do przodu o bf = wszystkie stopy do tylu (cofniete po kroku)
+        s.przechylenie = -STRONA[A] * np->bok - bl;
+        for (int k = 0; k < LICZBA_NOG; k++) { s.x[k] -= bf; }
 
         char opis_w[96] = "";
         char opis_b[64] = "";
-        if (np->wychyl != 0.0) { snprintf(opis_w, sizeof(opis_w), "%g mm po skosie ku %s (do przodu %+.0f, w lewo %+.0f mm)", np->wychyl, SKROT_NOGI[A], bf, bl); }
-        if (np->bok != 0.0) { snprintf(opis_b, sizeof(opis_b), "%g mm w bok ku %s", np->bok, SKROT_NOGI[A]); }
-        snprintf(nazwa, sizeof(nazwa), "%s: wychylenie korpusu: %s%s%s (stopy stoja)", SKROT_NOGI[D], opis_w, (np->wychyl != 0.0 && np->bok != 0.0) ? " + " : "", opis_b);
 
         kod = chod_etap(c, nazwa, &s, kontrola, 0);
         if (kod != 0) { return kod; }
@@ -695,8 +656,6 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
     s.skrocenie_nogi[D] = -np->wypchnij * h;
     if (np->kat > 0.0)
     {
-        snprintf(nazwa, sizeof(nazwa), "%s: pochylenie ku %s (%s w gore o %.1f mm, %s wypchnieta w dol o %.1f mm, cel %g st.)",
-                 SKROT_NOGI[D], SKROT_NOGI[A], SKROT_NOGI[A], h, SKROT_NOGI[D], np->wypchnij * h, np->kat);
         kod = chod_etap(c, nazwa, &s, kontrola, 0);
         if (kod != 0) { return kod; }
     }
@@ -707,7 +666,6 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
         if (kod != 0) { return kod; }
     }
 
-    // Od tej chwili kontrola wzgledem przechylu tuz przed uniesieniem (nie wzgledem pozy stania)
     kontrola_imu_t kb_t;
     kontrola_t kt = {NULL, NULL};
     if (imu)
@@ -723,13 +681,11 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
     s = r->stan;
     s.skrocenie_nogi[D] = 0.0;
     s.podniesienie[D] = p->unies;
-    snprintf(nazwa, sizeof(nazwa), "%s: uniesienie o %g mm (z wypchnietej pozycji)", SKROT_NOGI[D], p->unies);
     kod = chod_etap(c, nazwa, &s, kt, 0);
     if (kod != 0) { return kod; }
 
     s = r->stan;
     s.x[D] += p->dlugosc;
-    snprintf(nazwa, sizeof(nazwa), "%s: do przodu o %g mm", SKROT_NOGI[D], p->dlugosc);
     kod = chod_etap(c, nazwa, &s, kt, 0);
     if (kod != 0) { return kod; }
 
@@ -742,13 +698,11 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
         s.skrocenie_nogi[A] = -p->luz;
         s.skrocenie_nogi[D] = 0.0;
         s.podniesienie[D] = 0.0;
-        snprintf(nazwa, sizeof(nazwa), "%s: wraca w dol z zapasem na luzy (%g mm dalej), %s sie prostuje", SKROT_NOGI[A], p->luz, SKROT_NOGI[D]);
         kod = chod_etap(c, nazwa, &s, kontrola, 0);
         if (kod != 0) { return kod; }
 
         s = r->stan;
         s.skrocenie_nogi[A] = 0.0;
-        snprintf(nazwa, sizeof(nazwa), "%s: wraca na miejsce (po zapasie na luzy)", SKROT_NOGI[A]);
         kod = chod_etap(c, nazwa, &s, kontrola, 0);
         if (kod != 0) { return kod; }
     }
@@ -758,7 +712,6 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
         s.skrocenie_nogi[A] = 0.0;
         s.skrocenie_nogi[D] = 0.0;
         s.podniesienie[D] = 0.0;
-        snprintf(nazwa, sizeof(nazwa), "%s: wraca w dol, %s sie prostuje", SKROT_NOGI[A], SKROT_NOGI[D]);
         kod = chod_etap(c, nazwa, &s, kontrola, 0);
         if (kod != 0) { return kod; }
     }
@@ -768,7 +721,6 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
         s = r->stan;
         s.przechylenie = 0.0;
         for (int k = 0; k < LICZBA_NOG; k++) { s.x[k] += bf; }
-        snprintf(nazwa, sizeof(nazwa), "%s: korpus z powrotem na srodek (stopy stoja)", SKROT_NOGI[D]);
         kod = chod_etap(c, nazwa, &s, kontrola, 0);
         if (kod != 0) { return kod; }
     }
@@ -776,7 +728,7 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
     return chod_poziom(c, p->poziom_4 ? -1 : D, kontrola);
 }
 
-// Funkcja przenoszaca noge n z jej parametrami (tabela NOGI_PARAM, pomiar, wartosci ogolne)
+// Funkcja przenoszaca noge n z jej parametrami
 int chod_noga(chod_t *c, int n)
 {
     const chod_param_t *p = &c->p;
@@ -785,16 +737,12 @@ int chod_noga(chod_t *c, int n)
     if (p->z_pomiaru && POMIAR[n].ile > 0 && isnan(NOGI_PARAM[n].kat))
     {
         double wy = isnan(NOGI_PARAM[n].wychyl) ? p->wychyl_pom : NOGI_PARAM[n].wychyl;
-        printf("   %s: z pomiaru: wychylenie %g mm, kat oderwania %.1f st. + zapas %g = cel %.1f st.\n", SKROT_NOGI[n], wy, kat_z_pomiaru(&POMIAR[n], wy), p->zapas_kata, np.kat);
     }
-
-    printf("   %s: wychylenie %g mm ku %s, bok %g mm, cel pochylenia %g st., max-h %g mm, wypchnij %g\n",
-           SKROT_NOGI[n], np.wychyl, SKROT_NOGI[3 - n], np.bok, np.kat, np.max_h, np.wypchnij);
 
     return chod_noga_jedna(c, n, &np);
 }
 
-// Funkcja odpychajaca: wszystkie 4 stopy do tylu o dlugosc kroku (korpus jedzie do przodu)
+// Funkcja odpychajaca wszystkie 4 stopy do tylu o dlugosc kroku
 int chod_odepchniecie(chod_t *c)
 {
     robot_t *r = c->r;
@@ -808,16 +756,13 @@ int chod_odepchniecie(chod_t *c)
     kontrola_imu_t kb;
     kontrola_t kontrola = chod_kontrola_ref(c, &kb);
 
-    if (p->nadmiar != 0.0) { snprintf(dod, sizeof(dod), " (w tym %g mm zapasu)", p->nadmiar); }
-    snprintf(nazwa, sizeof(nazwa), "odepchniecie: 4 stopy o %g mm do tylu%s (korpus do przodu)", p->dlugosc + p->nadmiar, dod);
-
     int kod = chod_etap(c, nazwa, &s, kontrola, 0);
     if (kod != 0) { return kod; }
 
     return chod_poziom(c, -1, kontrola);
 }
 
-// Funkcja cofajaca zapas po ostatniej nodze: 4 stopy o nadmiar do przodu (korpus cofa sie o zapas)
+// Funkcja cofajaca zapas po ostatniej nodze: 4 stopy o nadmiar do przodu
 int chod_powrot(chod_t *c)
 {
     robot_t *r = c->r;
@@ -832,14 +777,13 @@ int chod_powrot(chod_t *c)
     kontrola_imu_t kb;
     kontrola_t kontrola = chod_kontrola_ref(c, &kb);
 
-    snprintf(nazwa, sizeof(nazwa), "powrot: 4 stopy o %g mm do przodu (korpus cofa sie o zapas)", p->nadmiar);
     int kod = chod_etap(c, nazwa, &s, kontrola, 0);
     if (kod != 0) { return kod; }
 
     return chod_poziom(c, -1, kontrola);
 }
 
-// Funkcja konczaca cykl: wraca JAWNIE do pozy startowej - korekty z regulacji kasowane do wartosci startowych, stopy x i korpus juz sa jak na starcie
+// Funkcja konczaca cykl, wraca do pozy startowej
 int chod_poza_startowa(chod_t *c)
 {
     robot_t *r = c->r;
@@ -867,13 +811,6 @@ int chod_poza_startowa(chod_t *c)
 
     if (ile > 0)
     {
-        printf("   poza startowa: kasuje korekty z regulacji: ");
-        for (int i = 0; i < ile; i++) { printf("%s%s x %+.1f y %+.1f", i > 0 ? ", " : "", SKROT_NOGI[zm[i].noga], zm[i].dx, zm[i].dy); }
-        printf("\n");
-    }
-
-    if (ile > 0)
-    {
         int kod = chod_koryguj(c, zm, ile, kontrola, p->predkosc);
         if (kod != 0) { return kod; }
     }
@@ -886,7 +823,6 @@ int chod_poza_startowa(chod_t *c)
     double e[2];
     kod = chod_zmierz(c, "poza_startowa", kontrola, e);
     if (kod != 0) { return kod; }
-    printf("   poza startowa: roll %+.1f, pitch %+.1f st. wzgledem odniesienia\n", e[0], e[1]);
 
     return chod_poziom(c, -1, kontrola);
 }
