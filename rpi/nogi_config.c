@@ -15,7 +15,7 @@ const model_nogi_t MODEL_NOGI =
     .alfa_max = 170.0
 };
 
-// Kolejnosc stawiania nog
+// Numeracja nog
 const noga_config_t NOGI_CONFIG[LICZBA_NOG] =
 {
     {
