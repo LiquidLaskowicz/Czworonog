@@ -11,6 +11,7 @@
 #define LICZBA_SERW 6
 #define PREDKOSC_MAX_DEG_S 30.0f
 #define OKRES_RAMPY_US 20000
+#define KROK_RAMPY_DEG (PREDKOSC_MAX_DEG_S * OKRES_RAMPY_US / 1e6f)
 #define LICZBA_NOG 2
 #define SERWA_NA_NOGE 3
 
@@ -26,42 +27,31 @@ int main()
     {
         {   // Kanal 0: barkL
             .numer_pinu = 0,
-            .kierunek = 1,
-            .trym_zera_us = 0
+            .offset_deg = 0
         },
 
         {   // Kanal 1: udo_FL
             .numer_pinu = 1,
-            .kierunek = 1,
-            .trym_zera_us = 0,
             .offset_deg = 90
         },
 
         {   // Kanal 2: udo_BL
             .numer_pinu = 2,
-            .kierunek = 1,
-            .trym_zera_us = 0,
             .offset_deg = 90
         },
 
         {   // Kanal 3: barkR
             .numer_pinu = 3,
-            .kierunek = 1,
-            .trym_zera_us = 0,
             .offset_deg = 0
         },
 
         {   // Kanal 4: udo_FR
             .numer_pinu = 4,
-            .kierunek = 1,
-            .trym_zera_us = 0,
             .offset_deg = 90
         },
 
         {   // Kanal 5: udo_BR
             .numer_pinu = 5,
-            .kierunek = 1,
-            .trym_zera_us = 0,
             .offset_deg = 90
         }
     };
@@ -82,20 +72,20 @@ int main()
     char bufor[ROZMIAR_BUFORA];
     uint8_t pojemnosc_bufora = 0;
     bool bufor_overflow_flag = false;
-    uint32_t czas_ostatniej_rampy = 0;
+    uint32_t czas_ostatniego_kroku_rampy = 0;
 
     while (1)
     {
-        int temp_znak = getchar_timeout_us(0);
+        int znak = getchar_timeout_us(0);
         int kanal;
         float kat;
 
         int numer_przekaznika;
         int stan;
 
-        if (temp_znak != PICO_ERROR_TIMEOUT && bufor_overflow_flag != true)
+        if (znak != PICO_ERROR_TIMEOUT && bufor_overflow_flag != true)
         {
-            if (pojemnosc_bufora == ROZMIAR_BUFORA - 1 && temp_znak != '\n')
+            if (pojemnosc_bufora == ROZMIAR_BUFORA - 1 && znak != '\n')
             {
                 printf("Bufor przepelniony!, kasuje bufor\n");
                 pojemnosc_bufora = 0;
@@ -104,9 +94,9 @@ int main()
             }
             else
             {
-                if (temp_znak != '\n')
+                if (znak != '\n')
                 {
-                    bufor[pojemnosc_bufora] = temp_znak;
+                    bufor[pojemnosc_bufora] = znak;
                     pojemnosc_bufora++;
                 }
                 else
@@ -137,22 +127,20 @@ int main()
             }
         }
         
-        if (temp_znak == '\n') { bufor_overflow_flag = false; }
+        if (znak == '\n') { bufor_overflow_flag = false; }
 
         uint32_t teraz = time_us_32();
         
         if (teraz - czas_ostatniej_rampy >= OKRES_RAMPY_US) 
         {    
             czas_ostatniej_rampy = teraz;
-            float krok;
-            krok = PREDKOSC_MAX_DEG_S * (OKRES_RAMPY_US / 1e6f);
 
             for (int i = 0; i < LICZBA_SERW; i++)
                 {
                     float roznica_kat = cel_kat[i] - aktualny_kat[i];
 
-                    if (roznica_kat > krok) { aktualny_kat[i] += krok; }
-                    else if (roznica_kat < -krok) { aktualny_kat[i] -= krok; }
+                    if (roznica_kat > KROK_RAMPY_DEG) { aktualny_kat[i] += KROK_RAMPY_DEG; }
+                    else if (roznica_kat < -KROK_RAMPY_DEG) { aktualny_kat[i] -= KROK_RAMPY_DEG; }
                     else { aktualny_kat[i] = cel_kat[i]; }
 
                     serwo_ustaw_kat(&serwa[i], aktualny_kat[i]);

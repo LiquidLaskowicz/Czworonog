@@ -8,7 +8,7 @@ uint16_t kat_na_impuls(const serwo_t *s, float kat_deg)
     kat_deg = kat_deg - s->offset_deg;
 
     float us_na_stopien = (SERWO_IMPULS_MAX_US - SERWO_IMPULS_MIN_US) / (float)SERWO_KATY_ZAKRES_DEG;
-    float impuls_us = SERWO_IMPULS_MID_US + kat_deg * us_na_stopien * s->kierunek + s->trym_zera_us;
+    float impuls_us = SERWO_IMPULS_MID_US + kat_deg * us_na_stopien;
 
     if (impuls_us < SERWO_IMPULS_MIN_US) {impuls_us = SERWO_IMPULS_MIN_US;}
     else if (impuls_us > SERWO_IMPULS_MAX_US) {impuls_us = SERWO_IMPULS_MAX_US;}
