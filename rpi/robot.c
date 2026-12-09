@@ -25,6 +25,7 @@ int robot_init(robot_t *r)
     r->margines_min = 0.010;
     r->scisle = 0;
     r->tylko_sprawdz = 0;
+    r->ostrzegaj = 0;
     r->licznik = 0;
     r->kontrola = NULL;
     r->kontrola_ctx = NULL;
@@ -100,7 +101,7 @@ int robot_etap(robot_t *r, const char *nazwa, const stan_t *nowy, double predkos
 
     r->najgorszy_margines = najgorszy;
     if (!cicho) { printf("[%d] %s\n", nr, nazwa); }
-    if (najgorszy < r->margines_min)
+    if (r->ostrzegaj && !cicho && najgorszy < r->margines_min)
     {
         printf("   UWAGA: margines stabilnosci %.0f mm < %.0f mm (w powietrzu noga %s)\n", najgorszy * 1000, r->margines_min * 1000, noga_najgorsza >= 0 ? SKROT_NOGI[noga_najgorsza] : "-");
     }

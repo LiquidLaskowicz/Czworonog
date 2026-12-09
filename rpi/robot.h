@@ -24,6 +24,7 @@ typedef struct
     double margines_min;
     int scisle;
     int tylko_sprawdz;
+    int ostrzegaj;
     int licznik;
     kontrola_fn kontrola;
     void *kontrola_ctx;
