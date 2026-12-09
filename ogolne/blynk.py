@@ -7,8 +7,7 @@ import paho.mqtt.client as mqtt
 HOST = os.environ.get("BLYNK_HOST", "blynk.cloud")
 PORT = 8883  # TLS
 KEEPALIVE = 45  # zalecane przez Blynk
-GRACE_S = float(os.environ.get("BLYNK_GRACE", "2"))
-PINY_SERW = {"V0", "V1", "V2", "V8", "V9"}
+GRACE_S = float(os.environ.get("BLYNK_GRACE", "2"))  # tuz po polaczeniu Blynk moze dosylac stare wartosci - pomijamy je
 
 polaczono_o = 0.0
 
@@ -24,7 +23,8 @@ def on_connect(client, userdata, flags, reason_code, properties):
 
 
 def on_disconnect(client, userdata, disconnect_flags, reason_code, properties):
-    print(f"Rozlaczono: {reason_code}", file=sys.stderr)
+    print(f"Rozlaczono z Blynkiem: {reason_code} (probuje polaczyc ponownie)", file=sys.stderr)
+    print("ROZLACZONO", flush=True)
 
 
 def on_message(client, userdata, msg):
@@ -46,8 +46,7 @@ def on_message(client, userdata, msg):
         print(f"Pomijam {pin}: wartosc '{tekst}' nie jest liczba", file=sys.stderr)
         return
 
-    if pin in PINY_SERW and time.monotonic() - polaczono_o < GRACE_S:
-        print(f"Pomijam {pin}={tekst}: ochrona tuz po polaczeniu", file=sys.stderr)
+    if time.monotonic() - polaczono_o < GRACE_S:
         return
 
     print(f"{pin} {wartosc:g}", flush=True)
@@ -66,9 +65,9 @@ def main():
     client.on_disconnect = on_disconnect
     client.on_message = on_message
 
-    client.connect(HOST, PORT, KEEPALIVE)
+    client.connect_async(HOST, PORT, KEEPALIVE)  # bez internetu przy starcie nie konczy sie bledem, tylko probuje dalej
     try:
-        client.loop_forever()
+        client.loop_forever(retry_first_connection=True)
     except KeyboardInterrupt:
         pass
     finally:

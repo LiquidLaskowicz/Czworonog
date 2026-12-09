@@ -1,0 +1,13 @@
+[Unit]
+Description=Robot kroczacy
+After=network.target
+
+[Service]
+User=UZYTKOWNIK
+EnvironmentFile=/home/UZYTKOWNIK/blynk.env
+ExecStart=/bin/sh /home/UZYTKOWNIK/Czworonog/rpi/start.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
