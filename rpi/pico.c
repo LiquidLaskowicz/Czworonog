@@ -51,6 +51,7 @@ int pico_czekaj(pico_t *p, double sekundy, kontrola_fn kontrola, void *ctx)
             if (fds[i].revents & POLLIN) { obsluz_linie(p, i); }
         }
 
+        if (p->przy_czekaniu != NULL) { p->przy_czekaniu(p->przy_czekaniu_ctx); }
         if (kontrola != NULL)
         {
             int k = kontrola(ctx);
@@ -65,6 +66,9 @@ int pico_czekaj(pico_t *p, double sekundy, kontrola_fn kontrola, void *ctx)
 int pico_otworz(pico_t *p, const char *port0, const char *port1)
 {
     const char *porty[LICZBA_PICO] = {port0, port1};
+
+    p->przy_czekaniu = NULL;
+    p->przy_czekaniu_ctx = NULL;
 
     for (int i = 0; i < LICZBA_PICO; i++)
     {
