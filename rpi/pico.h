@@ -21,6 +21,8 @@ typedef struct
     char bufor[LICZBA_PICO][ROZMIAR_LINII_PICO];
     size_t dlugosc[LICZBA_PICO];
     double aktualne[LICZBA_PICO][KANALY_PICO];
+    void (*przy_czekaniu)(void *ctx);
+    void *przy_czekaniu_ctx;
 } pico_t;
 
 // Deklaracje funkcji
