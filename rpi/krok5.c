@@ -17,10 +17,10 @@ static double teraz(void)
 // Parametry kazdej nogi PRZENOSZONEJ
 const noga_param_t NOGI_PARAM[LICZBA_NOG] =
 {
-    {NAN, 40.0, NAN, NAN, 40.0},   // PL (siada na TP)
-    {NAN, NAN, NAN, NAN, NAN},     // PP (siada na TL)
-    {NAN, NAN, NAN, NAN, NAN},     // TL (siada na PP)
-    {NAN, NAN, NAN, NAN, NAN}      // TP (siada na PL)
+    {NAN, 40.0, NAN, 40.0},   // PL (siada na TP)
+    {NAN, NAN, NAN, NAN},     // PP (siada na TL)
+    {NAN, NAN, NAN, NAN},     // TL (siada na PP)
+    {NAN, NAN, NAN, NAN}      // TP (siada na PL)
 };
 
 // Funkcja ustawiajaca parametry domyslne
@@ -35,7 +35,6 @@ void chod_param_domyslne(chod_param_t *p)
     p->max_przyrost = 15.0;
     p->wypchnij = 0.5;
     p->wsp_modelu = 0.6;
-    p->luz = 0.0;
     p->predkosc = 6.0;
     p->predkosc_petla = 8.0;
     p->imu_prog = 6.0;
@@ -50,46 +49,25 @@ void chod_param_domyslne(chod_param_t *p)
     p->przereg = 3.0;
     p->k_petla = 0.8;
     p->blad_rosnie = 1.0;
-    p->poziom_4 = 0;
     p->kolejnosc[0] = 2;
     p->kolejnosc[1] = 0;
     p->kolejnosc[2] = 3;
     p->kolejnosc[3] = 1;
-    p->nadmiar = 0.0;
-    p->kat_przod = NAN;
-    p->kat_tyl = NAN;
     p->kontakt = 0.6;
     p->ostrozny = 1.5;
     p->przekr_kata = 2.5;
-    p->bez_powrotu_start = 0;
     p->kontakt_krokow = 12;
-    p->bok = 0.0;
-    p->wychyl = 0.0;
-    p->z_pomiaru = 0;
-    p->wychyl_pom = 40.0;
-    p->zapas_kata = 1.5;
 }
 
 // Funkcja liczaca parametry dla nogi przenoszonej
 noga_param_t chod_param_nogi(const chod_param_t *p, int n)
 {
-    noga_param_t w = {p->kat, p->max_h, p->wypchnij, p->bok, p->wychyl};
+    noga_param_t w = {p->kat, p->max_h, p->wypchnij, 0.0};
     const noga_param_t *z = &NOGI_PARAM[n];
-
-    if (n < 2 && !isnan(p->kat_przod)) { w.kat = p->kat_przod; }
-    else if (n >= 2 && !isnan(p->kat_tyl)) { w.kat = p->kat_tyl; }
-
-    if (p->z_pomiaru && POMIAR[n].ile > 0)
-    {
-        double wy = isnan(z->wychyl) ? p->wychyl_pom : z->wychyl;
-        if (isnan(z->wychyl)) { w.wychyl = wy; }
-        if (isnan(z->kat)) { w.kat = kat_z_pomiaru(&POMIAR[n], wy) + p->zapas_kata; }
-    }
 
     if (!isnan(z->kat)) { w.kat = z->kat; }
     if (!isnan(z->max_h)) { w.max_h = z->max_h; }
     if (!isnan(z->wypchnij)) { w.wypchnij = z->wypchnij; }
-    if (!isnan(z->bok)) { w.bok = z->bok; }
     if (!isnan(z->wychyl)) { w.wychyl = z->wychyl; }
 
     return w;
@@ -641,10 +619,10 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
         bl = np->wychyl * ny;
     }
 
-    if (np->bok != 0.0 || np->wychyl != 0.0)
+    if (np->wychyl != 0.0)
     {
         stan_t s = r->stan;
-        s.przechylenie = -STRONA[A] * np->bok - bl;
+        s.przechylenie = -bl;
         for (int k = 0; k < LICZBA_NOG; k++) { s.x[k] -= bf; }
 
         kod = chod_etap(c, "wychylenie", &s, kontrola, 0);
@@ -692,31 +670,14 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
     kod = chod_opusc(c, D, h, np->wypchnij, kt);
     if (kod != 0) { return kod; }
 
-    if (p->luz != 0.0 && h > 0.0)
-    {
-        s = r->stan;
-        s.skrocenie_nogi[A] = -p->luz;
-        s.skrocenie_nogi[D] = 0.0;
-        s.podniesienie[D] = 0.0;
-        kod = chod_etap(c, "luz", &s, kontrola, 0);
-        if (kod != 0) { return kod; }
+    s = r->stan;
+    s.skrocenie_nogi[A] = 0.0;
+    s.skrocenie_nogi[D] = 0.0;
+    s.podniesienie[D] = 0.0;
+    kod = chod_etap(c, "prostowanie", &s, kontrola, 0);
+    if (kod != 0) { return kod; }
 
-        s = r->stan;
-        s.skrocenie_nogi[A] = 0.0;
-        kod = chod_etap(c, "luz powrot", &s, kontrola, 0);
-        if (kod != 0) { return kod; }
-    }
-    else
-    {
-        s = r->stan;
-        s.skrocenie_nogi[A] = 0.0;
-        s.skrocenie_nogi[D] = 0.0;
-        s.podniesienie[D] = 0.0;
-        kod = chod_etap(c, "prostowanie", &s, kontrola, 0);
-        if (kod != 0) { return kod; }
-    }
-
-    if (np->bok != 0.0 || np->wychyl != 0.0)
+    if (np->wychyl != 0.0)
     {
         s = r->stan;
         s.przechylenie = 0.0;
@@ -725,7 +686,7 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
         if (kod != 0) { return kod; }
     }
 
-    return chod_poziom(c, p->poziom_4 ? -1 : D, kontrola);
+    return chod_poziom(c, D, kontrola);
 }
 
 // Funkcja przenoszaca noge n z jej parametrami
@@ -744,7 +705,7 @@ int chod_odepchniecie(chod_t *c)
     const chod_param_t *p = &c->p;
 
     stan_t s = r->stan;
-    for (int k = 0; k < LICZBA_NOG; k++) { s.x[k] -= p->dlugosc + p->nadmiar; }
+    for (int k = 0; k < LICZBA_NOG; k++) { s.x[k] -= p->dlugosc; }
 
     kontrola_imu_t kb;
     kontrola_t kontrola = chod_kontrola_ref(c, &kb);
@@ -755,33 +716,11 @@ int chod_odepchniecie(chod_t *c)
     return chod_poziom(c, -1, kontrola);
 }
 
-// Funkcja cofajaca zapas po ostatniej nodze: 4 stopy o nadmiar do przodu
-int chod_powrot(chod_t *c)
-{
-    robot_t *r = c->r;
-    const chod_param_t *p = &c->p;
-
-    if (p->nadmiar == 0.0) { return 0; }
-
-    stan_t s = r->stan;
-    for (int k = 0; k < LICZBA_NOG; k++) { s.x[k] += p->nadmiar; }
-
-    kontrola_imu_t kb;
-    kontrola_t kontrola = chod_kontrola_ref(c, &kb);
-
-    int kod = chod_etap(c, "powrot o zapas", &s, kontrola, 0);
-    if (kod != 0) { return kod; }
-
-    return chod_poziom(c, -1, kontrola);
-}
-
 // Funkcja konczaca cykl, wraca do pozy startowej
 int chod_poza_startowa(chod_t *c)
 {
     robot_t *r = c->r;
     const chod_param_t *p = &c->p;
-
-    if (p->bez_powrotu_start) { return 0; }
 
     kontrola_imu_t kb;
     kontrola_t kontrola = chod_kontrola_ref(c, &kb);
@@ -842,9 +781,6 @@ int chod_przebieg(chod_t *c)
             kod = chod_noga(c, p->kolejnosc[i]);
             if (kod != 0) { return kod; }
         }
-
-        kod = chod_powrot(c);
-        if (kod != 0) { return kod; }
 
         kod = chod_poza_startowa(c);
         if (kod != 0) { return kod; }

@@ -7,36 +7,6 @@
 // Definicje parametrow
 #define ZERO_S_UDO 90.0
 
-// Pomiar z test_cog.py
-static const punkt_pomiaru_t POMIAR_TL[] = {{0.0, 4.0}, {20.0, 3.2}, {40.0, 2.4}, {60.0, 2.5}};
-static const punkt_pomiaru_t POMIAR_PP[] = {{0.0, 3.0}, {20.0, 2.8}, {40.0, 2.9}, {60.0, 2.4}};
-
-const pomiar_nogi_t POMIAR[LICZBA_NOG] =
-{
-    {NULL, 0},                     // PL
-    {POMIAR_PP, 4},                // PP
-    {POMIAR_TL, 4},                // TL
-    {NULL, 0}                      // TP
-};
-
-// Liniowa interpolacja kata oderwania dla wychylenia t
-double kat_z_pomiaru(const pomiar_nogi_t *p, double t)
-{
-    if (t <= p->punkty[0].t) { return p->punkty[0].kat; }
-
-    for (int i = 1; i < p->ile; i++)
-    {
-        if (t <= p->punkty[i].t)
-        {
-            const punkt_pomiaru_t *a = &p->punkty[i - 1];
-            const punkt_pomiaru_t *b = &p->punkty[i];
-            return a->kat + (b->kat - a->kat) * (t - a->t) / (b->t - a->t);
-        }
-    }
-
-    return p->punkty[p->ile - 1].kat;
-}
-
 // Zmiana przechylu na 1 mm wydluzenia nogi n przy pozostalych stojacych
 void wzmocnienie(int n, double *roll, double *pitch)
 {

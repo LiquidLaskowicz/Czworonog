@@ -7,7 +7,6 @@
 
 // Definicje parametrow
 #define KOD_PRZECHYL 1
-#define KOD_KONIEC 2
 
 typedef struct
 {
@@ -20,7 +19,6 @@ typedef struct
     double kat;
     double max_h;
     double wypchnij;
-    double bok;
     double wychyl;
 } noga_param_t;
 
@@ -35,7 +33,6 @@ typedef struct
     double max_przyrost;
     double wypchnij;
     double wsp_modelu;
-    double luz;
     double predkosc;
     double predkosc_petla;
     double imu_prog;
@@ -50,21 +47,11 @@ typedef struct
     double przereg;
     double k_petla;
     double blad_rosnie;
-    int poziom_4;
     int kolejnosc[LICZBA_NOG];
-    double nadmiar;
-    double kat_przod;
-    double kat_tyl;
     double kontakt;
     double ostrozny;
     double przekr_kata;
-    int bez_powrotu_start;
     int kontakt_krokow;
-    double bok;
-    double wychyl;
-    int z_pomiaru;
-    double wychyl_pom;
-    double zapas_kata;
 } chod_param_t;
 
 // Stan algorytmu
@@ -111,7 +98,6 @@ int chod_opusc(chod_t *c, int D, double h, double wypchnij, kontrola_t kt);
 int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np);
 int chod_noga(chod_t *c, int n);
 int chod_odepchniecie(chod_t *c);
-int chod_powrot(chod_t *c);
 int chod_poza_startowa(chod_t *c);
 int chod_przebieg(chod_t *c);
 int chod_etap(chod_t *c, const char *nazwa, const stan_t *nowy, kontrola_t k, double predkosc);
