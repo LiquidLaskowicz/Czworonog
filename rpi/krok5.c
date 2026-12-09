@@ -115,17 +115,19 @@ int kontrola_imu_zero(void *ctx)
 
     if (imu_aktualny(k->imu, teraz(), &roll, &pitch) == -1)
     {
-        snprintf(k->opis, k->rozmiar, "IMU: brak  odczytow\n");
+        snprintf(k->opis, k->rozmiar, "IMU: brak odczytow");
         return KOD_PRZECHYL;
     }
 
     if (fabs(roll - k->zero[0]) > k->bezwzgl || fabs(pitch - k->zero[1]) > k->bezwzgl)
     {
+        snprintf(k->opis, k->rozmiar, "korpus przechylony za mocno wzgledem pozy stania");
         return KOD_PRZECHYL;
     }
 
     if (fabs(roll - k->baza[0]) > k->prog || fabs(pitch - k->baza[1]) > k->prog)
     {
+        snprintf(k->opis, k->rozmiar, "przechyl korpusu ponad prog");
         return KOD_PRZECHYL;
     }
 
@@ -175,7 +177,7 @@ int chod_zmierz(chod_t *c, const char *etykieta, kontrola_t k, double wynik[2])
         double d_roll, d_pitch;
         if (imu_rozrzut(r->imu, teraz(), 0.4, &d_roll, &d_pitch) == -1)
         {
-            snprintf(c->komunikat, sizeof(c->komunikat), "IMU: brak  odczytow\n");
+            snprintf(c->komunikat, sizeof(c->komunikat), "IMU: brak odczytow");
             return KOD_PRZECHYL;
         }
 
@@ -188,7 +190,7 @@ int chod_zmierz(chod_t *c, const char *etykieta, kontrola_t k, double wynik[2])
     double roll, pitch;
     if (imu_srednia(r->imu, teraz(), 0.5, &roll, &pitch) == -1)
     {
-        snprintf(c->komunikat, sizeof(c->komunikat), "IMU: brak odczytow\n");
+        snprintf(c->komunikat, sizeof(c->komunikat), "IMU: brak odczytow");
         return KOD_PRZECHYL;
     }
 
@@ -280,7 +282,7 @@ int chod_regul_kata(chod_t *c, int D, int A, const noga_param_t *np, double *h, 
 
         if (it == 0 && th < -fmax(p->tol, 0.5))
         {
-            snprintf(c->komunikat, sizeof(c->komunikat), "pochylenie poszlo w odwrotna strone\n", th, np->kat, e[0], e[1]);
+            snprintf(c->komunikat, sizeof(c->komunikat), "pochylenie poszlo w odwrotna strone");
             return KOD_PRZECHYL;
         }
 
@@ -504,7 +506,7 @@ static int kontrola_kontaktu(void *ctx)
     double roll, pitch;
     if (imu_aktualny(k->imu, teraz(), &roll, &pitch) == -1)
     {
-        snprintf(k->opis, k->rozmiar, "IMU: brak odczytow\n");
+        snprintf(k->opis, k->rozmiar, "IMU: brak odczytow");
         return KOD_PRZECHYL;
     }
 
@@ -520,7 +522,6 @@ int chod_opusc(chod_t *c, int D, double h, double wypchnij, kontrola_t kt)
 {
     robot_t *r = c->r;
     const chod_param_t *p = &c->p;
-    char nazwa[96];
 
     stan_t cel_k = r->stan;
     cel_k.podniesienie[D] = 0.0;
@@ -528,7 +529,7 @@ int chod_opusc(chod_t *c, int D, double h, double wypchnij, kontrola_t kt)
 
     if (r->imu == NULL || p->kontakt <= 0.0 || p->kontakt_krokow < 2)
     {
-        return chod_etap(c, nazwa, &cel_k, kt, 0);
+        return chod_etap(c, "opuszczenie", &cel_k, kt, 0);
     }
 
     stan_t st0 = r->stan;
@@ -548,7 +549,7 @@ int chod_opusc(chod_t *c, int D, double h, double wypchnij, kontrola_t kt)
         s.skrocenie_nogi[D] = st0.skrocenie_nogi[D] + f * (cel_k.skrocenie_nogi[D] - st0.skrocenie_nogi[D]);
 
         kk.zmiana = 0.0;
-        kod = chod_etap(c, nazwa, &s, k, p->predkosc_petla);
+        kod = chod_etap(c, "opuszczenie", &s, k, p->predkosc_petla);
         if (kod != 0) { return kod; }
 
         if (kk.zmiana > p->kontakt && i < n_k)
@@ -589,12 +590,14 @@ static int kontrola_pochylenia(void *ctx)
         double roll, pitch;
         if (imu_aktualny(k->imu, teraz(), &roll, &pitch) == -1)
         {
+            snprintf(k->opis, k->rozmiar, "IMU: brak odczytow");
             return KOD_PRZECHYL;
         }
 
         double th = (roll - k->ref[0]) * k->u[0] + (pitch - k->ref[1]) * k->u[1];
         if (th > k->kat + k->przekr)
         {
+            snprintf(k->opis, k->rozmiar, "pochylenie %s->%s przekroczylo cel", SKROT_NOGI[k->D], SKROT_NOGI[k->A]);
             return KOD_PRZECHYL;
         }
     }
@@ -602,7 +605,7 @@ static int kontrola_pochylenia(void *ctx)
     return 0;
 }
 
-// Pochylenie startuje od ulamka h, reszte dobiera regulacja z IMU
+// Funkcja przenoszaca jedna noge n: wychylenie, pochylenie (z regulacja IMU), uniesienie, krok, opuszczenie, powrot
 int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
 {
     robot_t *r = c->r;
@@ -610,7 +613,6 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
     int D = n;
     int A = 3 - n;
     int imu = (r->imu != NULL);
-    char nazwa[256];
     int kod;
 
     double g[2];
@@ -618,6 +620,7 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
     double gn = hypot(g[0], g[1]);
     double u[2] = {g[0] / gn, g[1] / gn};
     double gain0 = (1.0 + np->wypchnij) * gn * p->wsp_modelu;
+    // Pochylenie startuje od ulamka h, reszte dobiera regulacja z IMU
     double h = np->kat > 0.0 ? fmin(np->max_h, p->start_ulamek * np->kat / gain0) : 0.0;
 
     kontrola_imu_t kb_p;
@@ -644,10 +647,7 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
         s.przechylenie = -STRONA[A] * np->bok - bl;
         for (int k = 0; k < LICZBA_NOG; k++) { s.x[k] -= bf; }
 
-        char opis_w[96] = "";
-        char opis_b[64] = "";
-
-        kod = chod_etap(c, nazwa, &s, kontrola, 0);
+        kod = chod_etap(c, "wychylenie", &s, kontrola, 0);
         if (kod != 0) { return kod; }
     }
 
@@ -656,7 +656,7 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
     s.skrocenie_nogi[D] = -np->wypchnij * h;
     if (np->kat > 0.0)
     {
-        kod = chod_etap(c, nazwa, &s, kontrola, 0);
+        kod = chod_etap(c, "pochylenie", &s, kontrola, 0);
         if (kod != 0) { return kod; }
     }
 
@@ -681,12 +681,12 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
     s = r->stan;
     s.skrocenie_nogi[D] = 0.0;
     s.podniesienie[D] = p->unies;
-    kod = chod_etap(c, nazwa, &s, kt, 0);
+    kod = chod_etap(c, "uniesienie", &s, kt, 0);
     if (kod != 0) { return kod; }
 
     s = r->stan;
     s.x[D] += p->dlugosc;
-    kod = chod_etap(c, nazwa, &s, kt, 0);
+    kod = chod_etap(c, "krok do przodu", &s, kt, 0);
     if (kod != 0) { return kod; }
 
     kod = chod_opusc(c, D, h, np->wypchnij, kt);
@@ -698,12 +698,12 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
         s.skrocenie_nogi[A] = -p->luz;
         s.skrocenie_nogi[D] = 0.0;
         s.podniesienie[D] = 0.0;
-        kod = chod_etap(c, nazwa, &s, kontrola, 0);
+        kod = chod_etap(c, "luz", &s, kontrola, 0);
         if (kod != 0) { return kod; }
 
         s = r->stan;
         s.skrocenie_nogi[A] = 0.0;
-        kod = chod_etap(c, nazwa, &s, kontrola, 0);
+        kod = chod_etap(c, "luz powrot", &s, kontrola, 0);
         if (kod != 0) { return kod; }
     }
     else
@@ -712,7 +712,7 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
         s.skrocenie_nogi[A] = 0.0;
         s.skrocenie_nogi[D] = 0.0;
         s.podniesienie[D] = 0.0;
-        kod = chod_etap(c, nazwa, &s, kontrola, 0);
+        kod = chod_etap(c, "prostowanie", &s, kontrola, 0);
         if (kod != 0) { return kod; }
     }
 
@@ -721,7 +721,7 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
         s = r->stan;
         s.przechylenie = 0.0;
         for (int k = 0; k < LICZBA_NOG; k++) { s.x[k] += bf; }
-        kod = chod_etap(c, nazwa, &s, kontrola, 0);
+        kod = chod_etap(c, "korpus na srodek", &s, kontrola, 0);
         if (kod != 0) { return kod; }
     }
 
@@ -734,11 +734,6 @@ int chod_noga(chod_t *c, int n)
     const chod_param_t *p = &c->p;
     noga_param_t np = chod_param_nogi(p, n);
 
-    if (p->z_pomiaru && POMIAR[n].ile > 0 && isnan(NOGI_PARAM[n].kat))
-    {
-        double wy = isnan(NOGI_PARAM[n].wychyl) ? p->wychyl_pom : NOGI_PARAM[n].wychyl;
-    }
-
     return chod_noga_jedna(c, n, &np);
 }
 
@@ -747,8 +742,6 @@ int chod_odepchniecie(chod_t *c)
 {
     robot_t *r = c->r;
     const chod_param_t *p = &c->p;
-    char nazwa[160];
-    char dod[64] = "";
 
     stan_t s = r->stan;
     for (int k = 0; k < LICZBA_NOG; k++) { s.x[k] -= p->dlugosc + p->nadmiar; }
@@ -756,7 +749,7 @@ int chod_odepchniecie(chod_t *c)
     kontrola_imu_t kb;
     kontrola_t kontrola = chod_kontrola_ref(c, &kb);
 
-    int kod = chod_etap(c, nazwa, &s, kontrola, 0);
+    int kod = chod_etap(c, "odepchniecie", &s, kontrola, 0);
     if (kod != 0) { return kod; }
 
     return chod_poziom(c, -1, kontrola);
@@ -767,7 +760,6 @@ int chod_powrot(chod_t *c)
 {
     robot_t *r = c->r;
     const chod_param_t *p = &c->p;
-    char nazwa[160];
 
     if (p->nadmiar == 0.0) { return 0; }
 
@@ -777,7 +769,7 @@ int chod_powrot(chod_t *c)
     kontrola_imu_t kb;
     kontrola_t kontrola = chod_kontrola_ref(c, &kb);
 
-    int kod = chod_etap(c, nazwa, &s, kontrola, 0);
+    int kod = chod_etap(c, "powrot o zapas", &s, kontrola, 0);
     if (kod != 0) { return kod; }
 
     return chod_poziom(c, -1, kontrola);
