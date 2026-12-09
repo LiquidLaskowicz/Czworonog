@@ -31,6 +31,7 @@ void pico_zamknij(pico_t *p);
 int pico_zasilanie(pico_t *p, int stan);
 int pico_czekaj(pico_t *p, double sekundy, kontrola_fn kontrola, void *ctx);
 void pico_cel_z_s(const double S[LICZBA_NOG][3], double cel[LICZBA_PICO][KANALY_PICO]);
+int pico_ruch_odcinek(pico_t *p, const double cel[LICZBA_PICO][KANALY_PICO], double predkosc, kontrola_fn kontrola, void *ctx);
 int pico_ruch(pico_t *p, const double cel[LICZBA_PICO][KANALY_PICO], double predkosc, kontrola_fn kontrola, void *ctx);
 
 #endif
