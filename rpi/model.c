@@ -40,9 +40,8 @@ int model_init(model_t *m)
         kin_dozwolony(n, nm->x0, nm->y0, &nm->uf0, &nm->ut0, &powod);
         if (isnan(nm->uf0)) { return 0; }
 
-        nm->beta0 = (c->poza[SERWO_BARK] - c->zero[SERWO_BARK]) * (PI / 180.0);
         nm->off = PRZESUNIECIE_MM[n] / 1000.0;
-        nm->v0 = nm->y0 / 1000.0 * cos(nm->beta0) - nm->off * sin(nm->beta0);
+        nm->v0 = nm->y0 / 1000.0;
 
         for (int s = 0; s < 3; s++) { nm->poza_s[s] = ZERO_S[s] + c->znak[s] * c->poza[s]; }
 
@@ -59,7 +58,7 @@ int model_cel_nogi(const model_t *m, int noga, const stan_t *s, double S[3])
     const noga_config_t *c = &NOGI_CONFIG[noga];
     const noga_model_t *nm = &m->noga[noga];
 
-    double beta = atan(tan(nm->beta0) + STRONA[noga] * s->przechylenie / 1000.0 / (nm->v0 + C_BARK_STOPA));
+    double beta = atan(STRONA[noga] * s->przechylenie / 1000.0 / (nm->v0 + C_BARK_STOPA));
     double y = (nm->v0 + nm->off * sin(beta)) / cos(beta) * 1000.0 - s->podniesienie[noga] - s->skrocenie_nogi[noga] + m->kor[noga][1];
     double x = nm->x0 + s->x[noga] + m->kor[noga][0];
 
@@ -68,7 +67,7 @@ int model_cel_nogi(const model_t *m, int noga, const stan_t *s, double S[3])
     kin_dozwolony(noga, x, y, &uf, &ut, &powod);
     if (isnan(uf)) { return 0; }
 
-    double u_bark = c->zero[SERWO_BARK] + beta * (180.0 / PI);
+    double u_bark = c->poza[SERWO_BARK] + beta * (180.0 / PI);
 
     S[SERWO_BARK] = ZERO_S[SERWO_BARK] + c->znak[SERWO_BARK] * u_bark;
     S[SERWO_UDO_F] = nm->poza_s[SERWO_UDO_F] + c->znak[SERWO_UDO_F] * (uf - nm->uf0);

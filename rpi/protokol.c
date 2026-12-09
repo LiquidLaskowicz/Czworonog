@@ -41,8 +41,8 @@ int parsuj_ramke_kat(const char *linia, int *kanal, float *kat)
     return 1;
 }
 
-// Funkcja parsujaca ramke sygnalu sterowania nogi
-int parsuj_ramke_zasilanie(const char *linia, int *noga, int *stan)
+// Funkcja parsujaca ramke sterowania przekaznikiem
+int parsuj_ramke_zasilanie(const char *linia, int *numer_przekaznika, int *stan)
 {
     int n;
     int s;
@@ -54,16 +54,16 @@ int parsuj_ramke_zasilanie(const char *linia, int *noga, int *stan)
     while (linia[pozycja] == ' ' || linia[pozycja] == '\n' || linia[pozycja] == '\r') { pozycja++; }
     if(linia[pozycja] != '\0') { return 0; }
 
-    if (n < 0 || n > 1 || s < 0 || s > 1) { return 0; }
+    if (n < 0 || n > 2 || s < 0 || s > 1) { return 0; }
 
-    *noga = n;
+    *numer_przekaznika  = n;
     *stan = s;
 
     return 1;
 }
 
-// Funkcja budujaca ramke danych do sterowania przekaznikiem zasilania
-int buduj_ramke_zasilanie(char *bufor, size_t rozmiar, int noga, int stan)
+// Funkcja budujaca ramke sterowania przekaznikiem
+int buduj_ramke_zasilanie(char *bufor, size_t rozmiar, int numer_przekaznika, int stan)
 {
-    return snprintf(bufor, rozmiar, "Z %d %d\n", noga, stan);
+    return snprintf(bufor, rozmiar, "Z %d %d\n", numer_przekaznika, stan);
 }

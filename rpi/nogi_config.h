@@ -35,7 +35,6 @@ typedef struct
     const char *nazwa;
     int pico;
     int lok;
-    double zero[3];
     int znak[3];
     double min[3];
     double max[3];

@@ -9,6 +9,7 @@
 #define PRZEKAZNIK_NOGA_A_PIN 8
 #define PRZEKAZNIK_NOGA_B_PIN 6
 #define PRZEKAZNIK_STAN_ODCIECIA 0
+#define PRZEKAZNIK_GLOWNY_PIN 10
 
 // Deklaracje funkcji
 void przekaznik_init(uint8_t pin);
