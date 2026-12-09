@@ -48,7 +48,7 @@ stan_blad_t stan_sprawdz(const model_t *m, const stan_t *s, const double cog[2],
 
         if (fabs(S[SERWO_BARK]) > LIMIT_PROGRAMOWY_DEG)
         {
-            snprintf(opis, rozmiar, "noga %s bark: S=%.2f poza limitem", SKROT_NOGI[n], S[SERWO_BARK], LIMIT_PROGRAMOWY_DEG);
+            snprintf(opis, rozmiar, "noga %s bark: S=%.2f poza limitem +-%g", SKROT_NOGI[n], S[SERWO_BARK], LIMIT_PROGRAMOWY_DEG);
             return STAN_LIMIT_BARKU;
         }
 

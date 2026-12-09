@@ -142,7 +142,7 @@ static int wyslij_s(pico_t *p, int pico, int kanal, double kat)
 }
 
 // Funkcja jadaca do celu
-int pico_ruch(pico_t *p, const double cel[LICZBA_PICO][KANALY_PICO], double predkosc, kontrola_fn kontrola, void *ctx)
+int pico_ruch_odcinek(pico_t *p, const double cel[LICZBA_PICO][KANALY_PICO], double predkosc, kontrola_fn kontrola, void *ctx)
 {
     double start_s[LICZBA_PICO][KANALY_PICO];
     double najwieksza = 0.0;
@@ -184,6 +184,15 @@ int pico_ruch(pico_t *p, const double cel[LICZBA_PICO][KANALY_PICO], double pred
             if (kk != 0) { return kk; }
         }
     }
+
+    return 0;
+}
+
+// Funkcja jadaca do celu i czekajaca na koniec ruchu
+int pico_ruch(pico_t *p, const double cel[LICZBA_PICO][KANALY_PICO], double predkosc, kontrola_fn kontrola, void *ctx)
+{
+    int k = pico_ruch_odcinek(p, cel, predkosc, kontrola, ctx);
+    if (k != 0) { return k; }
 
     return pico_czekaj(p, 0.3, kontrola, ctx);
 }
