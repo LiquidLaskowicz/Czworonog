@@ -11,6 +11,7 @@
 #define PREDKOSC_RAMPY_DEG_S 30.0
 #define OKRES_RUCHU_S 0.1
 #define ROZMIAR_LINII_PICO 128
+#define KOD_PRZERWANO 3            // pico_czekaj przerwane przez uzytkownika (Ctrl+C)
 
 // Funkcja kontrolna
 typedef int (*kontrola_fn)(void *ctx);
@@ -23,6 +24,7 @@ typedef struct
     double aktualne[LICZBA_PICO][KANALY_PICO];
     void (*przy_czekaniu)(void *ctx);
     void *przy_czekaniu_ctx;
+    const volatile int *przerwij;      // wskazuje flage Ctrl+C: gdy != 0, pico_czekaj konczy sie kodem KOD_PRZERWANO (NULL = brak)
 } pico_t;
 
 // Deklaracje funkcji

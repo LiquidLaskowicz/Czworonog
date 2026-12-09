@@ -36,6 +36,7 @@ int pico_czekaj(pico_t *p, double sekundy, kontrola_fn kontrola, void *ctx)
 
     while (teraz() < koniec)
     {
+        if (p->przerwij != NULL && *p->przerwij) { return KOD_PRZERWANO; }
         struct pollfd fds[LICZBA_PICO];
         for (int i = 0; i < LICZBA_PICO; i++)
         {
@@ -69,6 +70,7 @@ int pico_otworz(pico_t *p, const char *port0, const char *port1)
 
     p->przy_czekaniu = NULL;
     p->przy_czekaniu_ctx = NULL;
+    p->przerwij = NULL;
 
     for (int i = 0; i < LICZBA_PICO; i++)
     {
