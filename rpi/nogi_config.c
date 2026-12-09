@@ -27,7 +27,8 @@ const noga_config_t NOGI_CONFIG[LICZBA_NOG] =
         .pion_f = -13.0, .pion_t = -3.5,
         .n_scisk = 1,
         .scisk = {{1, 10.0, 30.0}},
-        .blokada = {.n = 0}
+        .blokada = {.n = 0},
+        .poza = {18.5, 26.8, 36.3}
     },
     {
         .nazwa = "prawy przod", .pico = 0, .lok = 1,
@@ -38,7 +39,8 @@ const noga_config_t NOGI_CONFIG[LICZBA_NOG] =
         .pion_f = -50.5, .pion_t = -18.0,
         .n_scisk = 1,
         .scisk = {{1, -29.0, 4.0}},
-        .blokada = {.n = 0}
+        .blokada = {.n = 0},
+        .poza = {-5.5, -4.2, 17.41}
     },
     {
         .nazwa = "lewy tyl", .pico = 1, .lok = 0,
@@ -49,7 +51,8 @@ const noga_config_t NOGI_CONFIG[LICZBA_NOG] =
         .pion_f = -44.0, .pion_t = -28.0,
         .n_scisk = 1,
         .scisk = {{1, -28.0, 0.0}},
-        .blokada = {.n = 0}
+        .blokada = {.n = 0},
+        .poza = {-7.0, -13.66, 21.86}
     },
     {
         .nazwa = "prawy tyl", .pico = 1, .lok = 1,
@@ -60,6 +63,7 @@ const noga_config_t NOGI_CONFIG[LICZBA_NOG] =
         .pion_f = -17.0, .pion_t = -38.0,
         .n_scisk = 1,
         .scisk = {{1, 14.0, -23.0}},
-        .blokada = {.n = 0}
+        .blokada = {.n = 0},
+        .poza = {62.0, 11.24, 6.01}
     }
 };
