@@ -12,6 +12,9 @@ int chwytak_otworz(chwytak_t *c, const char *ip, int port)
 {
     c->fd = socket(AF_INET, SOCK_DGRAM, 0);
     if (c->fd < 0) { return -1; }
+    
+    int rozgloszenie = 1;
+    setsockopt(c->fd, SOL_SOCKET, SO_BROADCAST, &rozgloszenie, sizeof(rozgloszenie));
 
     memset(&c->adres, 0, sizeof(c->adres));
     c->adres.sin_family = AF_INET;

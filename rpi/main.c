@@ -34,6 +34,7 @@
 #define PIN_CHWYTAK_PRZEGUB_0 10           // Chwytak_gora
 #define PIN_CHWYTAK_PRZEGUB_1 11           // Chwytak_dol
 #define PIN_WYBOR_NOGI 12                  // wybor_nogi_test: 0 brak, 1 PP, 2 PL, 3 TP, 4 TL
+#define CHWYTAK_IP "255.255.255.255"       // rozgloszenie: chwytak w tej samej sieci (hotspot) odbierze ramke
 
 #define CZAS_DOJSCIA_S 10.0                // najdluzsze czekanie, az Pico zglosi, ze noga doszla do celu
 #define ROZRZUT_MAX 1.0                    // najwiekszy rozrzut IMU przy pomiarze odniesienia [st.]
