@@ -9,6 +9,23 @@ PORT = 8883  # TLS
 KEEPALIVE = 45  # zalecane przez Blynk
 GRACE_S = float(os.environ.get("BLYNK_GRACE", "2"))  # tuz po polaczeniu Blynk moze dosylac stare wartosci - pomijamy je
 
+# Nazwa datastreamu w Blynku -> pin, ktorego uzywa main.c (wielkosc liter bez znaczenia)
+PINY = {
+    "bark": "V0",
+    "ramie_r": "V1",
+    "ramie_l": "V2",
+    "tryb": "V3",
+    "ruch_przod": "V4",
+    "ruch_tyl": "V5",
+    "obrot_prawo": "V6",
+    "obrot_lewo": "V7",
+    "chwytak": "V8",
+    "zasilanie": "V9",
+    "chwykat_gora": "V10",
+    "chwykat_dol": "V11",
+    "wybor_nogi_test": "V12",
+}
+
 polaczono_o = 0.0
 
 
@@ -38,7 +55,11 @@ def on_message(client, userdata, msg):
     if not msg.topic.startswith("downlink/ds/"):
         return
 
-    pin = msg.topic.split("/")[-1]
+    nazwa = msg.topic.split("/")[-1]
+    pin = PINY.get(nazwa.lower(), nazwa)
+    if not pin.startswith("V"):
+        print(f"Nieznany datastream '{nazwa}' - dopisz go do PINY", file=sys.stderr)
+        return
 
     try:
         wartosc = float(tekst)
