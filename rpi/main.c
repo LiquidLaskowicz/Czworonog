@@ -10,6 +10,7 @@
 #include "krok5.h"
 #include "chwytak.h"
 #include "kinematyka.h"
+#include <stdlib.h>
 
 // Definicje parametrow
 #define PORT_PICO0 "/dev/ttyACM0"          // Pico 0 = nogi przednie (PL, PP) i przekaznik glowny
@@ -36,6 +37,9 @@
 #define PIN_WYBOR_NOGI 12                  // wybor_nogi_test: 0 brak, 1 PP, 2 PL, 3 TP, 4 TL
 #define CHWYTAK_IP "255.255.255.255"       // rozgloszenie: chwytak w tej samej sieci (hotspot) odbierze ramke
 
+#define PIN_PRZEKAZNIKA_GLOWNEGO 24        // GPIO RPi (numeracja BCM), fizyczny pin 18        // GPIO RPi (numeracja BCM), do ktorego podlaczony jest przekaznik glowny
+#define PRZEKAZNIK_GLOWNY_WLACZONY "dh"    // stan pinu przy wlaczonym przekazniku: dh = wysoki, dl = niski
+#define PRZEKAZNIK_GLOWNY_WYLACZONY "dl"
 #define CZAS_DOJSCIA_S 10.0                // najdluzsze czekanie, az Pico zglosi, ze noga doszla do celu
 #define ROZRZUT_MAX 1.0                    // najwiekszy rozrzut IMU przy pomiarze odniesienia [st.]
 #define ZERO_S_UDO 90.0                    // komenda S serwa uda odpowiadajaca katowi programu 0
@@ -68,6 +72,21 @@ static double teraz(void)
     clock_gettime(CLOCK_MONOTONIC, &t);
 
     return t.tv_sec + t.tv_nsec / 1e9;
+}
+
+// Funkcja wlaczajaca/wylaczajaca przekaznik glowny na pinie RPi (przez program pinctrl)
+static int przekaznik_glowny(int wlacz)
+{
+    char komenda[64];
+
+    snprintf(komenda, sizeof(komenda), "pinctrl set %d op %s", PIN_PRZEKAZNIKA_GLOWNEGO, wlacz ? PRZEKAZNIK_GLOWNY_WLACZONY : PRZEKAZNIK_GLOWNY_WYLACZONY);
+    if (system(komenda) != 0)
+    {
+        fprintf(stderr, "Nie ustawiono przekaznika glownego (pinctrl)\n");
+        return -1;
+    }
+
+    return 0;
 }
 
 // Obsluga Ctrl+C i zatrzymania uslugi
@@ -119,8 +138,7 @@ static void komenda_blynk(const char *linia)
     }
     else if (pin == PIN_ZASILANIE_GLOWNE)
     {
-        if (pico_przekaznik_glowny(g_pico, jedynka) != 0) { fprintf(stderr, "Nie wyslano ramki przekaznika glownego\n"); }
-        else { printf("Przekaznik glowny %s\n", jedynka ? "wlaczony" : "wylaczony"); }
+        if (przekaznik_glowny(jedynka) == 0) { printf("Przekaznik glowny %s\n", jedynka ? "wlaczony" : "wylaczony"); }
     }
     else if (pin == PIN_PRZOD)
     {
@@ -339,6 +357,7 @@ int main(void)
     sa.sa_handler = obsluga_sygnalu;
     sigaction(SIGINT, &sa, NULL);
     sigaction(SIGTERM, &sa, NULL);
+    przekaznik_glowny(0);
 
     robot_t r;
     if (robot_init(&r) != 0) { fprintf(stderr, "BLAD: %s\n", r.opis_bledu); return 1; }
@@ -361,8 +380,7 @@ int main(void)
     r.pico.przy_czekaniu_ctx = &g_imu;
     r.pico.przerwij = &g_przerwij;
 
-    int kod = pico_przekaznik_glowny(&r.pico, 0);
-    if (kod == 0) { kod = start_poza_stania(&c); }
+    int kod = start_poza_stania(&c);
 
     tryb_t tryb = TRYB_MANUALNY;
     int noga_testu = -1;
@@ -397,7 +415,7 @@ int main(void)
     else { fprintf(stderr, "Blad lacza z Pico - odcinam zasilanie i koncze\n"); }
 
     for (int n = 0; n < LICZBA_NOG; n++) { pico_przekaznik_nogi(&r.pico, n, 0); }
-    pico_przekaznik_glowny(&r.pico, 0);
+    przekaznik_glowny(0);
 
     imu_stop(&g_imu);
     chwytak_zamknij(&g_chwytak);
