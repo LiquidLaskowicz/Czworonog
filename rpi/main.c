@@ -18,7 +18,7 @@
 #define IMU_SCIEZKA "/dev/i2c-1"
 #define IMU_ADRES 0x68
 #define IMU_LOG "imu_log.csv"
-#define CHWYTAK_IP "192.168.1.50"          // adres modulu chwytaka w sieci
+#define CHWYTAK_IP "255.255.255.255"          // adres modulu chwytaka w sieci
 #define CHWYTAK_PORT 5005
 
 // Piny Blynka
@@ -35,7 +35,6 @@
 #define PIN_CHWYTAK_PRZEGUB_0 10           // Chwytak_gora
 #define PIN_CHWYTAK_PRZEGUB_1 11           // Chwytak_dol
 #define PIN_WYBOR_NOGI 12                  // wybor_nogi_test: 0 brak, 1 PP, 2 PL, 3 TP, 4 TL
-#define CHWYTAK_IP "255.255.255.255"       // rozgloszenie: chwytak w tej samej sieci (hotspot) odbierze ramke
 
 #define PIN_PRZEKAZNIKA_GLOWNEGO 24        // GPIO RPi (numeracja BCM), fizyczny pin 18        // GPIO RPi (numeracja BCM), do ktorego podlaczony jest przekaznik glowny
 #define PRZEKAZNIK_GLOWNY_WLACZONY "dh"    // stan pinu przy wlaczonym przekazniku: dh = wysoki, dl = niski
