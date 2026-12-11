@@ -82,18 +82,13 @@ int buduj_ramke_gotowa(char *bufor, size_t rozmiar, int noga)
 }
 
 // Funkcja budujaca ramke ruchu przegubu chwytaka
-int buduj_ramke_chwytak_ruch(char *bufor, size_t rozmiar, int przegub, float kat)
+int buduj_ramke_chwytak_ruch(char *bufor, size_t rozmiar, int przegub, float kat, float predkosc)
 {
-    return snprintf(bufor, rozmiar, "R %d %.2f\n", przegub, kat);
+    return snprintf(bufor, rozmiar, "R %d %.2f %.2f\n", przegub, kat, predkosc);
 }
 
 // Funkcja budujaca ramke chwytu
 int buduj_ramke_chwytak_chwyt(char *bufor, size_t rozmiar, int chwyc)
 {
     return snprintf(bufor, rozmiar, "RO %d\n", chwyc);
-}
-
-int buduj_ramke_chwytak_ruch(char *bufor, size_t rozmiar, int przegub, float kat, float predkosc)
-{
-    return snprintf(bufor, rozmiar, "R %d %.2f %.2f\n", przegub, kat, predkosc);
 }

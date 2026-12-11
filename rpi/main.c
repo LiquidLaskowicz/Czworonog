@@ -136,7 +136,7 @@ static void komenda_blynk(const char *linia)
         double kat = wartosc;
         if (kat < KAT_RAMIENIA_MIN) { kat = KAT_RAMIENIA_MIN; }
         if (kat > KAT_RAMIENIA_MAX) { kat = KAT_RAMIENIA_MAX; }
-        chwytak_ruch(&g_chwytak, pin - PIN_CHWYTAK_PRZEGUB_0, kat);   // plynny ruch (rampa) robi ESP
+        chwytak_ruch(&g_chwytak, pin - PIN_CHWYTAK_PRZEGUB_0, kat, PREDKOSC_RAMIENIA_DEG_S);
     }
     else if (pin == PIN_CHWYTAK_CHWYT)
     {
