@@ -13,5 +13,6 @@ int buduj_ramke_gotowa(char *bufor, size_t rozmiar, int noga);
 int buduj_ramke_chwytak_ruch(char *bufor, size_t rozmiar, int przegub, float kat);
 int buduj_ramke_chwytak_chwyt(char *bufor, size_t rozmiar, int chwyc);
 int parsuj_ramke_gotowa(const char *linia, int *noga);
+int buduj_ramke_chwytak_ruch(char *bufor, size_t rozmiar, int przegub, float kat, float predkosc);
 
 #endif

@@ -102,10 +102,10 @@ static int wyslij(chwytak_t *c, const char *ramka, int dlugosc, size_t rozmiar)
 }
 
 // Funkcja wysylajaca kat jednego przegubu ramienia (0..180, 90 = srodek, rampa jest w ESP)
-int chwytak_ruch(chwytak_t *c, int przegub, double kat)
+int chwytak_ruch(chwytak_t *c, int przegub, double kat, double predkosc)
 {
     char ramka[32];
-    int n = buduj_ramke_chwytak_ruch(ramka, sizeof(ramka), przegub, (float)kat);
+    int n = buduj_ramke_chwytak_ruch(ramka, sizeof(ramka), przegub, (float)kat, (float)predkosc);
 
     return wyslij(c, ramka, n, sizeof(ramka));
 }

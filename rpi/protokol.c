@@ -92,3 +92,8 @@ int buduj_ramke_chwytak_chwyt(char *bufor, size_t rozmiar, int chwyc)
 {
     return snprintf(bufor, rozmiar, "RO %d\n", chwyc);
 }
+
+int buduj_ramke_chwytak_ruch(char *bufor, size_t rozmiar, int przegub, float kat, float predkosc)
+{
+    return snprintf(bufor, rozmiar, "R %d %.2f %.2f\n", przegub, kat, predkosc);
+}

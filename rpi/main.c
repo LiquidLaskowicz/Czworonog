@@ -19,6 +19,7 @@
 #define IMU_ADRES 0x68
 #define IMU_LOG "imu_log.csv"
 #define PORT_CHWYTAKA "/dev/serial/by-path/platform-xhci-hcd.1-usb-0:1.4:1.0-port0"
+#define PREDKOSC_RAMIENIA_DEG_S 25.0         // predkosc przegubow chwytaka wysylana do ESP (0.1-90) [st./s]
 
 // Piny Blynka
 #define PIN_SUWAK_BARK 0                   // BARK: tryb test, bark wybranej nogi, odchylenie od pozy stania [st.]
