@@ -63,6 +63,7 @@ static chwytak_t g_chwytak = {.fd = -1};
 static imu_t g_imu;
 static char g_wejscie[256];
 static size_t g_dlugosc = 0;
+static int g_wejscie_zamkniete = 0;                // 1 = blynk.py sie zakonczyl, nie czytamy juz wejscia
 
 // Aktualny czas w sekundach
 static double teraz(void)
@@ -152,12 +153,13 @@ static void komenda_blynk(const char *linia)
 // Funkcja czytajaca (bez blokowania) linie z wejscia, czyli z blynk.py
 static void czytaj_komendy(void)
 {
+    if (g_wejscie_zamkniete) { return; }
     struct pollfd pfd = {STDIN_FILENO, POLLIN, 0};
 
     while (poll(&pfd, 1, 0) > 0)
     {
         ssize_t n = read(STDIN_FILENO, g_wejscie + g_dlugosc, sizeof(g_wejscie) - g_dlugosc - 1);
-        if (n == 0) { fprintf(stderr, "Koniec wejscia z Blynka (blynk.py nie dziala) - koncze\n"); g_koniec = 1; g_przerwij = 1; return; }
+        if (n == 0) { fprintf(stderr, "Koniec wejscia z Blynka (blynk.py nie dziala) - koncze\n"); g_wejscie_zamkniete = 1; g_koniec = 1; g_przerwij = 1; return; }
         if (n < 0) { if (errno == EINTR) { continue; } return; }
         g_dlugosc += (size_t)n;
 

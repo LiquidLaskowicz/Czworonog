@@ -3,8 +3,8 @@
 #include "pico/stdlib.h"
 #include "serwo.h"
 #include "serwo_pwm.h"
-#include "protokol.h"
 #include "przekaznik.h"
+#include "../../rpi/protokol.h"
 
 // Definicje parametrow
 #define ROZMIAR_BUFORA 32

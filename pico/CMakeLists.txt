@@ -51,7 +51,7 @@ target_link_libraries(pico_quad
         hardware_pwm)
 
 # Add the standard include files to the build
-target_include_directories(pico_quad PRIVATE ../rpi
+target_include_directories(pico_quad PRIVATE
         ${CMAKE_CURRENT_LIST_DIR}/src
 )
 
