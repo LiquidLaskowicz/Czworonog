@@ -18,7 +18,7 @@
 #define IMU_SCIEZKA "/dev/i2c-1"
 #define IMU_ADRES 0x68
 #define IMU_LOG "imu_log.csv"
-#define PORT_CHWYTAKA "/dev/ttyUSB0"           // ESP32 chwytaka podlaczone kablem USB do RPi
+#define PORT_CHWYTAKA "/dev/serial/by-id/usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_0001-if00-port0"
 
 // Piny Blynka
 #define PIN_SUWAK_BARK 0                   // BARK: tryb test, bark wybranej nogi, odchylenie od pozy stania [st.]
