@@ -18,8 +18,7 @@
 #define IMU_SCIEZKA "/dev/i2c-1"
 #define IMU_ADRES 0x68
 #define IMU_LOG "imu_log.csv"
-#define CHWYTAK_IP "255.255.255.255"          // adres modulu chwytaka w sieci
-#define CHWYTAK_PORT 5005
+#define PORT_CHWYTAKA "/dev/ttyUSB0"           // ESP32 chwytaka podlaczone kablem USB do RPi
 
 // Piny Blynka
 #define PIN_SUWAK_BARK 0                   // BARK: tryb test, bark wybranej nogi, odchylenie od pozy stania [st.]
@@ -39,8 +38,6 @@
 #define PIN_PRZEKAZNIKA_GLOWNEGO 24        // GPIO RPi (numeracja BCM), fizyczny pin 18        // GPIO RPi (numeracja BCM), do ktorego podlaczony jest przekaznik glowny
 #define PRZEKAZNIK_GLOWNY_WLACZONY "dh"    // stan pinu przy wlaczonym przekazniku: dh = wysoki, dl = niski
 #define PRZEKAZNIK_GLOWNY_WYLACZONY "dl"
-#define PREDKOSC_RAMIENIA_DEG_S 5.0         // predkosc przegubow ramienia (ESP ustawia kat od razu, wiec rampa jest tutaj)
-#define OKRES_RAMIENIA_S 0.05               // co ile wysylamy kolejny kat ramienia
 #define KAT_RAMIENIA_MIN 45.0               // zakres przegubu jak w ESP: srodek 90 +-45
 #define KAT_RAMIENIA_MAX 135.0
 #define CZAS_DOJSCIA_S 10.0                // najdluzsze czekanie, az Pico zglosi, ze noga doszla do celu
@@ -68,9 +65,6 @@ static imu_t g_imu;
 static int g_imu_ok = 0;                          // 0 = brak IMU: robot stoi, chwytak i zasilanie dzialaja, chod zablokowany
 static char g_wejscie[256];
 static size_t g_dlugosc = 0;
-static double g_ramie_kat[2] = {90.0, 90.0};      // kat wyslany do ESP (po starcie ESP przeguby sa na srodku, 90)
-static double g_ramie_cel[2] = {90.0, 90.0};      // kat z suwaka Blynka, do ktorego jedzie ramie
-static double g_ramie_czas = 0.0;                 // czas ostatniego kroku rampy ramienia
 static int g_wejscie_zamkniete = 0;                // 1 = blynk.py sie zakonczyl, nie czytamy juz wejscia
 
 // Aktualny czas w sekundach
@@ -141,7 +135,7 @@ static void komenda_blynk(const char *linia)
         double kat = wartosc;
         if (kat < KAT_RAMIENIA_MIN) { kat = KAT_RAMIENIA_MIN; }
         if (kat > KAT_RAMIENIA_MAX) { kat = KAT_RAMIENIA_MAX; }
-        g_ramie_cel[pin - PIN_CHWYTAK_PRZEGUB_0] = kat;      // ramie dojedzie tam w aktualizuj_ramie()
+        chwytak_ruch(&g_chwytak, pin - PIN_CHWYTAK_PRZEGUB_0, kat);   // plynny ruch (rampa) robi ESP
     }
     else if (pin == PIN_CHWYTAK_CHWYT)
     {
@@ -188,35 +182,12 @@ static void czytaj_komendy(void)
     }
 }
 
-// Funkcja przesuwajaca przeguby ramienia w strone celu z predkoscia PREDKOSC_RAMIENIA_DEG_S
-static void aktualizuj_ramie(void)
-{
-    double t = teraz();
-    double dt = t - g_ramie_czas;
-
-    if (dt < OKRES_RAMIENIA_S) { return; }
-    if (dt > 0.2) { dt = 0.2; }                 // po dluzszej przerwie nie robimy wielkiego skoku
-    g_ramie_czas = t;
-
-    double krok = PREDKOSC_RAMIENIA_DEG_S * dt;
-    for (int i = 0; i < 2; i++)
-    {
-        double roznica = g_ramie_cel[i] - g_ramie_kat[i];
-        if (roznica == 0.0) { continue; }
-
-        if (fabs(roznica) <= krok) { g_ramie_kat[i] = g_ramie_cel[i]; }
-        else { g_ramie_kat[i] += roznica > 0.0 ? krok : -krok; }
-
-        chwytak_ruch(&g_chwytak, i, g_ramie_kat[i]);
-    }
-}
-
 // Funkcja wolana przez pico_czekaj: odswieza IMU i czyta komendy z Blynka
 static void przy_czekaniu(void *ctx)
 {
     if (g_imu_ok) { imu_przy_czekaniu(ctx); }
     czytaj_komendy();
-    aktualizuj_ramie();
+    chwytak_obsluz(&g_chwytak);
 }
 
 // Funkcja ustawiajaca parametry chodu
@@ -416,7 +387,7 @@ int main(void)
     g_imu_ok = (imu_start(&g_imu, IMU_SCIEZKA, IMU_ADRES, IMU_LOG) == 0);
     if (!g_imu_ok) { fprintf(stderr, "IMU niedostepne - chod wylaczony, stanie, zasilanie i chwytak dzialaja\n"); }
 
-    if (chwytak_otworz(&g_chwytak, CHWYTAK_IP, CHWYTAK_PORT) != 0) { fprintf(stderr, "Chwytak: nie otwarto gniazda UDP - dzialam bez chwytaka\n"); }
+    if (chwytak_otworz(&g_chwytak, PORT_CHWYTAKA) != 0) { fprintf(stderr, "Chwytak: brak %s - probuje dalej co 2 s\n", PORT_CHWYTAKA); }
 
     r.imu = g_imu_ok ? &g_imu : NULL;
     r.pico.przy_czekaniu = przy_czekaniu;

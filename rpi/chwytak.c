@@ -1,51 +1,107 @@
 // Biblioteki
 #include "chwytak.h"
 #include "protokol.h"
-#include <arpa/inet.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <poll.h>
 #include <stdio.h>
-#include <string.h>
-#include <sys/socket.h>
+#include <termios.h>
+#include <time.h>
 #include <unistd.h>
 
-// Funkcja otwierajaca gniazdo UDP do modulu chwytaka
-int chwytak_otworz(chwytak_t *c, const char *ip, int port)
+#define CZAS_PONOWNEJ_PROBY_S 2.0     // co ile probujemy otworzyc port, gdy ESP nie jest podlaczone
+
+// Aktualny czas w sekundach
+static double teraz(void)
 {
-    c->fd = socket(AF_INET, SOCK_DGRAM, 0);
-    if (c->fd < 0) { return -1; }
-    
-    int rozgloszenie = 1;
-    setsockopt(c->fd, SOL_SOCKET, SO_BROADCAST, &rozgloszenie, sizeof(rozgloszenie));
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
 
-    memset(&c->adres, 0, sizeof(c->adres));
-    c->adres.sin_family = AF_INET;
-    c->adres.sin_port = htons(port);
-    if (inet_pton(AF_INET, ip, &c->adres.sin_addr) != 1) { close(c->fd); c->fd = -1; return -1; }
+    return t.tv_sec + t.tv_nsec / 1e9;
+}
 
+// Funkcja otwierajaca port szeregowy ESP: 115200, bez blokowania odczytu
+static int otworz_port(chwytak_t *c)
+{
+    c->ostatnia_proba = teraz();
+
+    int fd = open(c->port, O_RDWR | O_NOCTTY | O_NONBLOCK);
+    if (fd < 0) { return -1; }
+
+    struct termios tio;
+    if (tcgetattr(fd, &tio) != 0) { close(fd); return -1; }
+
+    cfmakeraw(&tio);
+    cfsetspeed(&tio, B115200);
+    tio.c_cflag |= CLOCAL | CREAD;
+    tio.c_cc[VMIN] = 0;
+    tio.c_cc[VTIME] = 0;
+    if (tcsetattr(fd, TCSANOW, &tio) != 0) { close(fd); return -1; }
+
+    c->fd = fd;
     return 0;
 }
 
-// Funkcja zamykajaca gniazdo
+// Funkcja otwierajaca polaczenie z chwytakiem (0 = otwarte, -1 = brak ESP, kolejne proby w chwytak_obsluz)
+int chwytak_otworz(chwytak_t *c, const char *port)
+{
+    c->fd = -1;
+    c->port = port;
+
+    return otworz_port(c);
+}
+
+// Funkcja zamykajaca port
 void chwytak_zamknij(chwytak_t *c)
 {
     if (c->fd >= 0) { close(c->fd); c->fd = -1; }
 }
 
-// Funkcja wysylajaca gotowa ramke do chwytaka
+// Funkcja zamykajaca port po odlaczeniu ESP (kolejne proby otwarcia w chwytak_obsluz)
+static void rozlaczono(chwytak_t *c)
+{
+    fprintf(stderr, "Chwytak: rozlaczono (%s)\n", c->port);
+    chwytak_zamknij(c);
+    c->ostatnia_proba = teraz();
+}
+
+// Funkcja wolana w petli: odrzuca komunikaty ESP, a gdy ESP nie jest podlaczone, probuje otworzyc port
+void chwytak_obsluz(chwytak_t *c)
+{
+    if (c->port == NULL) { return; }
+    if (c->fd < 0)
+    {
+        if (teraz() - c->ostatnia_proba < CZAS_PONOWNEJ_PROBY_S) { return; }
+        if (otworz_port(c) == 0) { printf("Chwytak: polaczono (%s)\n", c->port); }
+        return;
+    }
+
+    struct pollfd pfd = {c->fd, POLLIN, 0};
+    if (poll(&pfd, 1, 0) <= 0) { return; }
+
+    if (pfd.revents & (POLLHUP | POLLERR | POLLNVAL)) { rozlaczono(c); return; }
+
+    char bufor[256];
+    while (read(c->fd, bufor, sizeof(bufor)) > 0) { }     // komunikaty ESP na monitor szeregowy nie sa potrzebne
+}
+
+// Funkcja wysylajaca gotowa ramke do ESP
 static int wyslij(chwytak_t *c, const char *ramka, int dlugosc, size_t rozmiar)
 {
     if (c->fd < 0) { return -1; }
     if (dlugosc < 0 || dlugosc >= (int)rozmiar) { fprintf(stderr, "Chwytak: zla ramka\n"); return -1; }
 
-    if (sendto(c->fd, ramka, dlugosc, 0, (struct sockaddr *)&c->adres, sizeof(c->adres)) != dlugosc)
+    if (write(c->fd, ramka, dlugosc) != dlugosc)
     {
-        fprintf(stderr, "Chwytak: blad wysylania (brak polaczenia z siecia?)\n");
+        if (errno == EAGAIN) { return -1; }        // pelny bufor: ramka pominieta, kolejna przyjdzie z suwaka
+        rozlaczono(c);
         return -1;
     }
 
     return 0;
 }
 
-// Funkcja wysylajaca kat jednego przegubu chwytaka
+// Funkcja wysylajaca kat jednego przegubu ramienia (0..180, 90 = srodek, rampa jest w ESP)
 int chwytak_ruch(chwytak_t *c, int przegub, double kat)
 {
     char ramka[32];

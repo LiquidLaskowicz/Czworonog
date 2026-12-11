@@ -2,17 +2,20 @@
 #define CHWYTAK_H
 
 // Biblioteki
-#include <netinet/in.h>
+#include <stddef.h>
 
+// Chwytak (ESP32) podlaczony do RPi kablem USB, ramki tekstowe jak w protokol.h
 typedef struct
 {
-    int fd;
-    struct sockaddr_in adres;
+    int fd;                      // -1 = brak polaczenia
+    const char *port;            // np. /dev/ttyUSB0
+    double ostatnia_proba;       // czas ostatniej proby otwarcia portu [s]
 } chwytak_t;
 
 // Deklaracje funkcji
-int chwytak_otworz(chwytak_t *c, const char *ip, int port);
+int chwytak_otworz(chwytak_t *c, const char *port);
 void chwytak_zamknij(chwytak_t *c);
+void chwytak_obsluz(chwytak_t *c);
 int chwytak_ruch(chwytak_t *c, int przegub, double kat);
 int chwytak_chwyc(chwytak_t *c, int chwyc);
 
