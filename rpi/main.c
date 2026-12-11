@@ -65,6 +65,7 @@ static int g_ruch_zadany = 0;                      // pin przycisku tyl/obrot, k
 static pico_t *g_pico = NULL;
 static chwytak_t g_chwytak = {.fd = -1};
 static imu_t g_imu;
+static int g_imu_ok = 0;                          // 0 = brak IMU: robot stoi, chwytak i zasilanie dzialaja, chod zablokowany
 static char g_wejscie[256];
 static size_t g_dlugosc = 0;
 static double g_ramie_kat[2] = {90.0, 90.0};      // kat wyslany do ESP (po starcie ESP przeguby sa na srodku, 90)
@@ -213,7 +214,7 @@ static void aktualizuj_ramie(void)
 // Funkcja wolana przez pico_czekaj: odswieza IMU i czyta komendy z Blynka
 static void przy_czekaniu(void *ctx)
 {
-    imu_przy_czekaniu(ctx);
+    if (g_imu_ok) { imu_przy_czekaniu(ctx); }
     czytaj_komendy();
     aktualizuj_ramie();
 }
@@ -313,6 +314,12 @@ static int obsluz_ruch(chod_t *c, int pin)
         printf("%s nie jest zaimplementowany\n", pin == PIN_TYL ? "Ruch do tylu" : (pin == PIN_LEWO ? "Obrot w lewo" : "Obrot w prawo"));
         return 0;
     }
+        if (!g_imu_ok)
+    {
+        printf("Brak IMU - chod wylaczony\n");
+        g_przod = 0;
+        return 0;
+    }
 
     g_przerwij = 0;
     int kod = zmierz_odniesienie(c);
@@ -406,11 +413,12 @@ int main(void)
     if (pico_otworz(&r.pico, PORT_PICO0, PORT_PICO1) == -1) { fprintf(stderr, "BLAD: nie otwarto lacz z Pico (%s, %s)\n", PORT_PICO0, PORT_PICO1); return 1; }
     g_pico = &r.pico;
 
-    if (imu_start(&g_imu, IMU_SCIEZKA, IMU_ADRES, IMU_LOG) != 0) { pico_zamknij(&r.pico); return 1; }
+    g_imu_ok = (imu_start(&g_imu, IMU_SCIEZKA, IMU_ADRES, IMU_LOG) == 0);
+    if (!g_imu_ok) { fprintf(stderr, "IMU niedostepne - chod wylaczony, stanie, zasilanie i chwytak dzialaja\n"); }
 
     if (chwytak_otworz(&g_chwytak, CHWYTAK_IP, CHWYTAK_PORT) != 0) { fprintf(stderr, "Chwytak: nie otwarto gniazda UDP - dzialam bez chwytaka\n"); }
 
-    r.imu = &g_imu;
+    r.imu = g_imu_ok ? &g_imu : NULL;
     r.pico.przy_czekaniu = przy_czekaniu;
     r.pico.przy_czekaniu_ctx = &g_imu;
     r.pico.przerwij = &g_przerwij;
@@ -452,7 +460,7 @@ int main(void)
     for (int n = 0; n < LICZBA_NOG; n++) { pico_przekaznik_nogi(&r.pico, n, 0); }
     przekaznik_glowny(0);
 
-    imu_stop(&g_imu);
+    if (g_imu_ok) { imu_stop(&g_imu); }
     chwytak_zamknij(&g_chwytak);
     pico_zamknij(&r.pico);
     printf("Zasilanie odciete, koniec programu\n");
