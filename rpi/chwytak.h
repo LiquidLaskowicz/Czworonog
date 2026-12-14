@@ -4,12 +4,11 @@
 // Biblioteki
 #include <stddef.h>
 
-// Chwytak (ESP32) podlaczony do RPi kablem USB, ramki tekstowe jak w protokol.h
 typedef struct
 {
-    int fd;                      // -1 = brak polaczenia
-    const char *port;            // np. /dev/ttyUSB0
-    double ostatnia_proba;       // czas ostatniej proby otwarcia portu [s]
+    int fd;
+    const char *port;
+    double ostatnia_proba;
 } chwytak_t;
 
 // Deklaracje funkcji

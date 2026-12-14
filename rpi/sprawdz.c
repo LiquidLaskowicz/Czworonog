@@ -17,7 +17,7 @@ void stopa_w_korpusie(int noga, double x_mm, double bark_u, double bark_zero, do
     wynik[1] = BIODRO[noga][1] * (ROZSTAW_W / 2 + WYSOKOSC_BARK_STOPA * tan((bark_u - bark_zero) * (PI / 180.0)));
 }
 
-// Funkcja sprawdzajaca katy S jednej nogi: zakres serwa i ruch barku wokol pozy, obszar dozwolony stopy
+// Funkcja sprawdzajaca katy S jednej nogi
 stan_blad_t noga_sprawdz(int n, const double S[3], double stopa[2], char *opis, size_t rozmiar)
 {
     const noga_config_t *c = &NOGI_CONFIG[n];

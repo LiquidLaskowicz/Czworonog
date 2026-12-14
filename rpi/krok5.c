@@ -14,7 +14,7 @@ static double teraz(void)
     return t.tv_sec + t.tv_nsec / 1e9;
 }
 
-// Parametry kazdej nogi PRZENOSZONEJ
+// Parametry kazdej przenoszonej nogi
 const noga_param_t NOGI_PARAM[LICZBA_NOG] =
 {
     {NAN, 40.0, NAN, 40.0},   // PL (siada na TP)
@@ -178,7 +178,7 @@ int chod_zmierz(chod_t *c, const char *etykieta, kontrola_t k, double wynik[2])
     return 0;
 }
 
-// Funkcja zapisujaca komendy S pozy stania (przy zerowych korektach), do ktorych wracamy po przerwaniu
+// Funkcja zapisujaca komendy S pozy stania, do ktorych wracamy po przerwaniu
 void chod_zapisz_poze_stania(chod_t *c)
 {
     stan_t zero;
@@ -189,7 +189,7 @@ void chod_zapisz_poze_stania(chod_t *c)
     pico_cel_z_s(S, c->poza_stania);
 }
 
-// Funkcja wracajaca do pozy stania bez sprawdzania ramek (jak ruch() w Pythonie po przerwaniu)
+// Funkcja wracajaca do pozy stania bez sprawdzania ramek
 int chod_do_pozy_stania(chod_t *c, double predkosc)
 {
     return pico_ruch(&c->r->pico, c->poza_stania, predkosc, NULL, NULL);
@@ -222,7 +222,7 @@ int chod_koryguj(chod_t *c, const korekta_t *zm, int ile, kontrola_t k, double p
         r->model.kor[zm[i].noga][1] += zm[i].dy;
     }
 
-    // Ten sam stan, ale z nowymi korektami: etap sprawdzi jedna ramke i dojedzie do niej
+    // Ten sam stan, ale z nowymi korektami, etap sprawdzi jedna ramke i dojedzie do niej
     stan_t ten_sam = r->stan;
     int kod = chod_etap(c, "korekta", &ten_sam, k, predkosc);
 
@@ -244,7 +244,7 @@ int chod_regul_kata(chod_t *c, int D, int A, const noga_param_t *np, double *h, 
     robot_t *r = c->r;
     const chod_param_t *p = &c->p;
     double gain = gain0;
-    double pop_h = 0.0;            // poprzednie h i przechyl (pierwszy pomiar daje zysk od zera: th / h)
+    double pop_h = 0.0;
     double pop_th = 0.0;
 
     for (int it = 0; it <= p->iter; it++)
@@ -280,7 +280,7 @@ int chod_regul_kata(chod_t *c, int D, int A, const noga_param_t *np, double *h, 
         }
 
         double dh = p->k_petla * err / gain;
-        if (err > 0) { dh /= fmax(1.0, p->ostrozny); }     // od dolu dochodzimy ostroznie: za male h kosztuje jedna poprawke, za duze - upadek
+        if (err > 0) { dh /= fmax(1.0, p->ostrozny); }
 
         double h_nowe = fmax(0.0, fmin(np->max_h, *h + fmax(-p->max_przyrost, fmin(p->max_przyrost, dh))));
         double d = h_nowe - *h;
@@ -294,7 +294,6 @@ int chod_regul_kata(chod_t *c, int D, int A, const noga_param_t *np, double *h, 
 
         if (fabs(d) < p->min_krok)
         {
-            // Mala poprawka: z przeregulowaniem, zeby serwo na pewno ruszylo i wrocilo na zadana
             double przeg = fmax(0.0, fmin(np->max_h, h_nowe + copysign(p->przereg, d)));
             stan_t n1 = r->stan;
             n1.skrocenie_nogi[A] = przeg;
@@ -398,7 +397,7 @@ int chod_poziom(chod_t *c, int noga, kontrola_t k)
         }
         else
         {
-            dy[noga] = -p->k_petla * (er * gr + ep * gp) / gn2;     // mm wydluzenia stopy, ktore najlepiej kasuje blad
+            dy[noga] = -p->k_petla * (er * gr + ep * gp) / gn2;
         }
 
         double d[LICZBA_NOG];
@@ -459,14 +458,13 @@ int chod_poziom(chod_t *c, int noga, kontrola_t k)
     return 0;
 }
 
-// Kontekst kontroli podczas opuszczania nogi: zwykla kontrola IMU plus sledzenie, o ile zmienil sie przechyl od chwili przed opuszczaniem
 typedef struct
 {
-    kontrola_t baza;               // kontrola IMU (moze byc pusta)
+    kontrola_t baza;
     imu_t *imu;
-    double ref[2];                 // odczyt IMU w pozie stania
-    double bm[2];                  // przechyl tuz przed opuszczaniem (wzgledem pozy stania)
-    double zmiana;                 // najwieksza zmiana przechylu od bm w biezacym kroku [st.]
+    double ref[2];
+    double bm[2];
+    double zmiana;
     char *opis;
     size_t rozmiar;
 } kontrola_kontaktu_t;
@@ -494,8 +492,7 @@ static int kontrola_kontaktu(void *ctx)
     return 0;
 }
 
-// Funkcja opuszczajaca przeniesiona noge D
-// Z IMU na biezaco: gdy stopa dotknie ziemi (przechyl zmieni sie o p->kontakt st.), noga nie schodzi nizej
+// Funkcja opuszczajaca przeniesiona noge
 int chod_opusc(chod_t *c, int D, double h, double wypchnij, kontrola_t kt)
 {
     robot_t *r = c->r;
@@ -583,7 +580,7 @@ static int kontrola_pochylenia(void *ctx)
     return 0;
 }
 
-// Funkcja przenoszaca jedna noge n: wychylenie, pochylenie (z regulacja IMU), uniesienie, krok, opuszczenie, powrot
+// Funkcja przenoszaca jedna noge
 int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
 {
     robot_t *r = c->r;
@@ -598,7 +595,6 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
     double gn = hypot(g[0], g[1]);
     double u[2] = {g[0] / gn, g[1] / gn};
     double gain0 = (1.0 + np->wypchnij) * gn * p->wsp_modelu;
-    // Pochylenie startuje od ulamka h, reszte dobiera regulacja z IMU
     double h = np->kat > 0.0 ? fmin(np->max_h, p->start_ulamek * np->kat / gain0) : 0.0;
 
     kontrola_imu_t kb_p;
@@ -606,7 +602,6 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
     kontrola_t kontrola = {NULL, NULL};
     if (imu) { kontrola.fn = kontrola_pochylenia; kontrola.ctx = &kp; }
 
-    // Wychylenie po skosie: do przodu / w lewo [mm] (korpus wzgledem stop)
     double bf = 0.0;
     double bl = 0.0;
     if (np->wychyl != 0.0)
@@ -689,7 +684,7 @@ int chod_noga_jedna(chod_t *c, int n, const noga_param_t *np)
     return chod_poziom(c, D, kontrola);
 }
 
-// Funkcja przenoszaca noge n z jej parametrami
+// Funkcja przenoszaca noge z jej parametrami
 int chod_noga(chod_t *c, int n)
 {
     const chod_param_t *p = &c->p;
@@ -758,7 +753,7 @@ int chod_poza_startowa(chod_t *c)
     return chod_poziom(c, -1, kontrola);
 }
 
-// Funkcja wykonujaca zadana liczbe cykli: dwie pierwsze nogi, odepchniecie, dwie pozostale, powrot, poza startowa
+// Funkcja wykonujaca zadana liczbe cykli
 int chod_przebieg(chod_t *c)
 {
     const chod_param_t *p = &c->p;

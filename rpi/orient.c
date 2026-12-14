@@ -11,7 +11,7 @@
 // Deklaracje funkcji
 static void katy_z_akcelerometru(const imu_dane_t *dane, double *roll, double *pitch);
 
-// Funkcja liczaca roll i pitch tylko z kierunku grawitacji
+// Funkcja liczaca roll i pitch tylko z grawitacji
 static void katy_z_akcelerometru(const imu_dane_t *dane, double *roll, double *pitch)
 {
     *roll = atan2(dane->ay, dane->az) * RAD_NA_DEG; 

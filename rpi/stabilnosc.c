@@ -1,7 +1,9 @@
+// Biblioteki
 #include <math.h>
 #include <stddef.h>
 #include "stabilnosc.h"
 
+// Definicje parametrow
 #define ROZSTAW_BIODER_L 0.345
 #define ROZSTAW_BIODER_W 0.273
 #define MARGINES_MIN     0.010
@@ -12,6 +14,7 @@ static double strona(const double a[2], const double b[2], const double p[2])
          - (b[1] - a[1]) * (p[0] - a[0]);
 }
 
+// Funkcja wyznacza margines stabilnosci
 double margines_stabilnosci(const double stopy[4][2], const int w_podparciu[4], const double cog[2])
 {
     static const double srodek[2] = {0.0, 0.0};
@@ -66,6 +69,7 @@ double margines_stabilnosci(const double stopy[4][2], const int w_podparciu[4], 
     return poza ? -minimum : minimum;
 }
 
+// Funkcja mowi czy noge mozna podniesc czyli czy jest stabilnosc
 int mozna_podniesc_noge(const double stopy[4][2], const int w_podparciu[4], const double cog[2], int noga)
 {
     if (noga < 0 || noga >= 4 || !w_podparciu[noga]) return 0;

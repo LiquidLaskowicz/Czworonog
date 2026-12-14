@@ -19,7 +19,7 @@
 // Deklaracje funkcji
 static int16_t z_bajtow(const uint8_t *p);
 
-// Pomocnicza funkcja sklejajaca dane z dwoch bajtow
+// Funkcja sklejajaca dane z dwoch bajtow
 static int16_t z_bajtow(const uint8_t *p)
 {
     uint16_t surowe = (uint16_t)(p[1] << 8 | p[0]);

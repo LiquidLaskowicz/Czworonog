@@ -13,60 +13,58 @@
 #include <stdlib.h>
 
 // Definicje parametrow
-#define PORT_PICO0 "/dev/ttyACM0"          // Pico 0 = nogi przednie (PL, PP) i przekaznik glowny
-#define PORT_PICO1 "/dev/ttyACM1"          // Pico 1 = nogi tylne (TL, TP)
+#define PORT_PICO0 "/dev/ttyACM0"
+#define PORT_PICO1 "/dev/ttyACM1"
 #define IMU_SCIEZKA "/dev/i2c-1"
 #define IMU_ADRES 0x68
 #define IMU_LOG "imu_log.csv"
 #define PORT_CHWYTAKA "/dev/serial/by-path/platform-xhci-hcd.1-usb-0:1.4:1.0-port0"
-#define PREDKOSC_RAMIENIA_DEG_S 25.0         // predkosc przegubow chwytaka wysylana do ESP (0.1-90) [st./s]
+#define PREDKOSC_RAMIENIA_DEG_S 25.0
 
 // Piny Blynka
-#define PIN_SUWAK_BARK 0                   // BARK: tryb test, bark wybranej nogi, odchylenie od pozy stania [st.]
-#define PIN_RAMIE_R 1                      // RAMIE_R: tryb test, kat alfa prawego ramienia (serwo uda F) [st.]
-#define PIN_RAMIE_L 2                      // RAMIE_L: tryb test, kat alfa lewego ramienia (serwo uda T) [st.]
-#define PIN_TRYB 3                         // TRYB: 0 manualny, 1 test, 2 automatyczny
-#define PIN_PRZOD 4                        // RUCH_PRZOD: 1 = idz (kolejne cykle, dopoki 1), 0 = dokoncz cykl i stoj
-#define PIN_TYL 5                          // RUCH_TYL
-#define PIN_PRAWO 6                        // OBROT_PRAWO
-#define PIN_LEWO 7                         // OBROT_LEWO
-#define PIN_CHWYTAK_CHWYT 8                // CHWYTAK: 1 chwyc, 0 pusc
-#define PIN_ZASILANIE_GLOWNE 9             // ZASILANIE: przekaznik glowny
-#define PIN_CHWYTAK_PRZEGUB_0 10           // Chwytak_gora
-#define PIN_CHWYTAK_PRZEGUB_1 11           // Chwytak_dol
-#define PIN_WYBOR_NOGI 12                  // wybor_nogi_test: 0 brak, 1 PP, 2 PL, 3 TP, 4 TL
+#define PIN_SUWAK_BARK 0
+#define PIN_RAMIE_R 1
+#define PIN_RAMIE_L 2
+#define PIN_TRYB 3
+#define PIN_PRZOD 4
+#define PIN_TYL 5
+#define PIN_PRAWO 6
+#define PIN_LEWO 7
+#define PIN_CHWYTAK_CHWYT 8
+#define PIN_ZASILANIE_GLOWNE 9
+#define PIN_CHWYTAK_PRZEGUB_0 10
+#define PIN_CHWYTAK_PRZEGUB_1 11
+#define PIN_WYBOR_NOGI 12
 
-#define PIN_PRZEKAZNIKA_GLOWNEGO 24        // GPIO RPi (numeracja BCM), fizyczny pin 18        // GPIO RPi (numeracja BCM), do ktorego podlaczony jest przekaznik glowny
-#define PRZEKAZNIK_GLOWNY_WLACZONY "dh"    // stan pinu przy wlaczonym przekazniku: dh = wysoki, dl = niski
+#define PIN_PRZEKAZNIKA_GLOWNEGO 24
+#define PRZEKAZNIK_GLOWNY_WLACZONY "dh"
 #define PRZEKAZNIK_GLOWNY_WYLACZONY "dl"
-#define KAT_RAMIENIA_MIN 45.0               // zakres przegubu jak w ESP: srodek 90 +-45
+#define KAT_RAMIENIA_MIN 45.0
 #define KAT_RAMIENIA_MAX 135.0
-#define CZAS_DOJSCIA_S 10.0                // najdluzsze czekanie, az Pico zglosi, ze noga doszla do celu
-#define ROZRZUT_MAX 1.0                    // najwiekszy rozrzut IMU przy pomiarze odniesienia [st.]
-#define ZERO_S_UDO 90.0                    // komenda S serwa uda odpowiadajaca katowi programu 0
+#define CZAS_DOJSCIA_S 10.0
+#define ROZRZUT_MAX 1.0
+#define ZERO_S_UDO 90.0
 
-// Numer nogi programu dla wartosci wybor_nogi_test z Blynka (nogi programu: 0 PL, 1 PP, 2 TL, 3 TP)
 static const int NOGA_Z_BLYNKA[5] = {-1, 1, 0, 3, 2};
 
 typedef enum { TRYB_MANUALNY = 0, TRYB_TEST = 1, TRYB_AUTOMATYCZNY = 2 } tryb_t;
 
-// Zmienne globalne (ustawiane z sygnalow i z komend Blynka, wykonywane w petli glownej)
-static volatile sig_atomic_t g_przerwij = 0;       // przerywa ruch (pico.przerwij wskazuje na te zmienna)
-static volatile sig_atomic_t g_koniec = 0;         // koniec programu
-static int g_chodzi = 0;                           // 1 = trwa przebieg chodu
+static volatile sig_atomic_t g_przerwij = 0;
+static volatile sig_atomic_t g_koniec = 0;
+static int g_chodzi = 0;
 static int g_tryb_zadany = TRYB_MANUALNY;
-static int g_noga_zadana = -1;                     // noga wybrana w Blynku do trybu test (-1 = brak)
-static double g_suwak[3] = {0.0, 80.0, 80.0};      // tryb test: odchylenie barku od pozy, alfa ramienia R, alfa ramienia L [st.]
+static int g_noga_zadana = -1;
+static double g_suwak[3] = {0.0, 80.0, 80.0};
 static int g_suwak_zmieniony = 0;
-static int g_przod = 0;                            // 1 = przycisk RUCH_PRZOD wcisniety
-static int g_ruch_zadany = 0;                      // pin przycisku tyl/obrot, ktory nacisnieto (0 = brak)
+static int g_przod = 0;
+static int g_ruch_zadany = 0;
 static pico_t *g_pico = NULL;
 static chwytak_t g_chwytak = {.fd = -1};
 static imu_t g_imu;
-static int g_imu_ok = 0;                          // 0 = brak IMU: robot stoi, chwytak i zasilanie dzialaja, chod zablokowany
+static int g_imu_ok = 0;
 static char g_wejscie[256];
 static size_t g_dlugosc = 0;
-static int g_wejscie_zamkniete = 0;                // 1 = blynk.py sie zakonczyl, nie czytamy juz wejscia
+static int g_wejscie_zamkniete = 0;
 
 // Aktualny czas w sekundach
 static double teraz(void)
@@ -77,7 +75,7 @@ static double teraz(void)
     return t.tv_sec + t.tv_nsec / 1e9;
 }
 
-// Funkcja wlaczajaca/wylaczajaca przekaznik glowny na pinie RPi (przez program pinctrl)
+// Funkcja wlaczajaca/wylaczajaca przekaznik glowny
 static int przekaznik_glowny(int wlacz)
 {
     char komenda[64];
@@ -100,7 +98,7 @@ static void obsluga_sygnalu(int sygnal)
     g_przerwij = 1;
 }
 
-// Funkcja obslugujaca jedna linie z blynk.py: komenda "V10 1" albo informacja o rozlaczeniu
+// Funkcja obslugujaca jedna linie z blynk.py
 static void komenda_blynk(const char *linia)
 {
     if (strcmp(linia, "ROZLACZONO") == 0)
@@ -148,7 +146,7 @@ static void komenda_blynk(const char *linia)
     }
     else if (pin == PIN_PRZOD)
     {
-        g_przod = jedynka;                         // 0 nie przerywa cyklu, tylko nie zaczyna nastepnego
+        g_przod = jedynka;
     }
     else if (pin == PIN_TYL || pin == PIN_LEWO || pin == PIN_PRAWO)
     {
@@ -156,7 +154,7 @@ static void komenda_blynk(const char *linia)
     }
 }
 
-// Funkcja czytajaca (bez blokowania) linie z wejscia, czyli z blynk.py
+// Funkcja czytajaca linie z wejscia
 static void czytaj_komendy(void)
 {
     if (g_wejscie_zamkniete) { return; }
@@ -165,7 +163,7 @@ static void czytaj_komendy(void)
     while (poll(&pfd, 1, 0) > 0)
     {
         ssize_t n = read(STDIN_FILENO, g_wejscie + g_dlugosc, sizeof(g_wejscie) - g_dlugosc - 1);
-        if (n == 0) { fprintf(stderr, "Koniec wejscia z Blynka (blynk.py nie dziala) - koncze\n"); g_wejscie_zamkniete = 1; g_koniec = 1; g_przerwij = 1; return; }
+        if (n == 0) { fprintf(stderr, "Koniec wejscia z Blynka (blynk.py nie dziala)\n"); g_wejscie_zamkniete = 1; g_koniec = 1; g_przerwij = 1; return; }
         if (n < 0) { if (errno == EINTR) { continue; } return; }
         g_dlugosc += (size_t)n;
 
@@ -179,11 +177,11 @@ static void czytaj_komendy(void)
             g_dlugosc -= zuzyte;
         }
 
-        if (g_dlugosc >= sizeof(g_wejscie) - 1) { g_dlugosc = 0; }       // za dluga linia: porzucamy
+        if (g_dlugosc >= sizeof(g_wejscie) - 1) { g_dlugosc = 0; }
     }
 }
 
-// Funkcja wolana przez pico_czekaj: odswieza IMU i czyta komendy z Blynka
+// Funkcja wolana przez pico_czekaj
 static void przy_czekaniu(void *ctx)
 {
     if (g_imu_ok) { imu_przy_czekaniu(ctx); }
@@ -212,7 +210,7 @@ static int wlacz_noge_po_dojsciu(pico_t *p, int noga)
     return pico_przekaznik_nogi(p, noga, 1);
 }
 
-// Start: przekazniki nog odciete, poza stania wyslana, kazda noga dostaje zasilanie, gdy Pico zglosi, ze doszla do pozy
+// Start - przekazniki nog odciete, poza stania wyslana, kazda noga dostaje zasilanie, gdy Pico zglosi, ze doszla do pozy
 static int start_poza_stania(chod_t *c)
 {
     pico_t *p = &c->r->pico;
@@ -240,12 +238,12 @@ static int start_poza_stania(chod_t *c)
     return 0;
 }
 
-// Funkcja wracajaca do pozy stania (nogi zasilane, plynny ruch) i zerujaca stan algorytmu
+// Funkcja wracajaca do pozy stania i zerujaca stan algorytmu
 static int wroc_do_pozy(chod_t *c)
 {
     robot_t *r = c->r;
 
-    r->pico.przerwij = NULL;                       // powrot ma sie wykonac nawet po Ctrl+C albo stopie
+    r->pico.przerwij = NULL;
     int kod = chod_do_pozy_stania(c, c->p.predkosc);
     for (int n = 0; n < LICZBA_NOG && kod == 0; n++) { kod = wlacz_noge_po_dojsciu(&r->pico, n); }
     r->pico.przerwij = &g_przerwij;
@@ -257,7 +255,7 @@ static int wroc_do_pozy(chod_t *c)
     return kod;
 }
 
-// Funkcja mierzaca odniesienie IMU ("prosto") przy stojacym robocie
+// Funkcja mierzaca odniesienie IMU przy stojacym robocie
 static int zmierz_odniesienie(chod_t *c)
 {
     robot_t *r = c->r;
@@ -276,7 +274,7 @@ static int zmierz_odniesienie(chod_t *c)
     return 0;
 }
 
-// Funkcja obslugujaca przycisk kierunku w trybie manualnym (dziala tylko przod)
+// Funkcja obslugujaca przycisk kierunku w trybie manualnym
 static int obsluz_ruch(chod_t *c, int pin)
 {
     robot_t *r = c->r;
@@ -303,7 +301,7 @@ static int obsluz_ruch(chod_t *c, int pin)
     g_chodzi = 0;
 
     if (kod == KOD_BLAD_LACZA) { return kod; }
-    if (kod != 0) { g_przod = 0; }                 // po zatrzymaniu kolejny cykl dopiero po ponownym nacisnieciu przodu
+    if (kod != 0) { g_przod = 0; }
 
     if (kod == KOD_PRZERWANO) { printf("Chod przerwany\n"); }
     else if (kod == KOD_PRZECHYL) { printf("Chod zatrzymany: %s\n", c->komunikat); }
@@ -312,7 +310,7 @@ static int obsluz_ruch(chod_t *c, int pin)
     return wroc_do_pozy(c);
 }
 
-// Funkcja obslugujaca tryb test: wybor nogi i suwaki serw
+// Funkcja obslugujaca tryb test
 static int obsluz_test(chod_t *c, int *noga_testu)
 {
     robot_t *r = c->r;
@@ -322,9 +320,8 @@ static int obsluz_test(chod_t *c, int *noga_testu)
     if (!nowa_noga && !g_suwak_zmieniony) { return 0; }
     g_suwak_zmieniony = 0;
 
-    if (noga < 0) { *noga_testu = -1; return 0; }  // zadna noga nie jest wybrana
+    if (noga < 0) { *noga_testu = -1; return 0; }
 
-    // Bark: odchylenie od pozy stania; uda: z katow alfa ramion (prawe ramie = serwo F, lewe = serwo T)
     const noga_config_t *k = &NOGI_CONFIG[noga];
     double u_f, u_t;
     kin_u_z_alfy(noga, g_suwak[2], g_suwak[1], &u_f, &u_t);
@@ -340,7 +337,7 @@ static int obsluz_test(chod_t *c, int *noga_testu)
     {
         printf("Test: %s - nie wysylam\n", opis);
         if (!nowa_noga) { return 0; }
-        poza_stania_nogi(c, noga, S);                // nowa noga dostaje poze stania, gdy suwaki sa poza obszarem
+        poza_stania_nogi(c, noga, S);
     }
 
     if (nowa_noga)
@@ -355,7 +352,7 @@ static int obsluz_test(chod_t *c, int *noga_testu)
     if (nowa_noga)
     {
         int kod = wlacz_noge_po_dojsciu(&r->pico, noga);
-        if (kod == KOD_PRZERWANO) { *noga_testu = -1; return 0; }  // przerwane: przy nastepnym obiegu sprobuje jeszcze raz
+        if (kod == KOD_PRZERWANO) { *noga_testu = -1; return 0; }
         return kod;
     }
 
@@ -419,15 +416,14 @@ int main(void)
 
         if (tryb == TRYB_MANUALNY && kod == 0)
         {
-            if (g_przod) { kod = obsluz_ruch(&c, PIN_PRZOD); }       // kolejne cykle, dopoki przod jest wcisniety
+            if (g_przod) { kod = obsluz_ruch(&c, PIN_PRZOD); }
             else if (g_ruch_zadany != 0) { kod = obsluz_ruch(&c, g_ruch_zadany); }
         }
         g_ruch_zadany = 0;
     }
 
-    // Koniec: powrot do pozy stania (jesli lacze dziala) i odciecie zasilania
     if (kod != KOD_BLAD_LACZA) { wroc_do_pozy(&c); }
-    else { fprintf(stderr, "Blad lacza z Pico - odcinam zasilanie i koncze\n"); }
+    else { fprintf(stderr, "Blad lacza z Pico\n"); }
 
     for (int n = 0; n < LICZBA_NOG; n++) { pico_przekaznik_nogi(&r.pico, n, 0); }
     przekaznik_glowny(0);

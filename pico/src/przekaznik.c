@@ -2,6 +2,7 @@
 #include "przekaznik.h"
 #include "pico/stdlib.h"
 
+// Inicjalizacja przekaznikow
 void przekaznik_init(uint8_t pin)
 {
     gpio_init(pin);
@@ -9,6 +10,7 @@ void przekaznik_init(uint8_t pin)
     gpio_set_dir(pin, GPIO_OUT);
 }
 
+// Wlaczanie i wylaczanie przekaznikow
 void przekaznik_zasilanie(uint8_t pin, bool wlaczone)
 {
     if (wlaczone) { gpio_put(pin, !PRZEKAZNIK_STAN_ODCIECIA); }

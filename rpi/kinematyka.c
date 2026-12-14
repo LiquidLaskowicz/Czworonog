@@ -113,7 +113,7 @@ static void zakres_serwa(int noga, int serwo, double *dol, double *gora)
     *gora = hi - MARGINES_ZAKRESU_DEG;
 }
 
-// Sprawdza, czy dla katow alfa i punktu stopy noga miesci sie w dozwolonym obszarze
+// Sprawdza czy dla katow alfa i punktu stopy noga miesci sie w dozwolonym obszarze
 static kin_powod_t powod_alfy(int noga, double al, double ar, double x, double y)
 {
     double A = MODEL_NOGI.udo_dlug;

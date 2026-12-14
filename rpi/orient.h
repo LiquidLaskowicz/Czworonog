@@ -8,7 +8,7 @@ typedef struct
 {
     double roll;
     double pitch;
-} orient_t; // stopnie
+} orient_t;
 
 // Deklaracje funkcji
 void orient_init(orient_t *o, const imu_dane_t *dane);

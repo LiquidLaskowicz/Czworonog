@@ -32,7 +32,7 @@ static int obsluz_linie(pico_t *p, int nr)
     return 0;
 }
 
-// Funkcja czeka zadany czas, w czasie czekania czyta Pico i co ok. 20 ms wywoluje kontrole
+// Funkcja czeka zadany czas, w czasie czekania czyta Pico i co ok 20 ms wywoluje kontrole
 int pico_czekaj(pico_t *p, double sekundy, kontrola_fn kontrola, void *ctx)
 {
     double koniec = teraz() + sekundy;
@@ -119,7 +119,7 @@ void pico_zamknij(pico_t *p)
     }
 }
 
-// Funkcja wlaczajaca/wylaczajaca przekaznik jednej nogi (noga 0..3 jak w NOGI_CONFIG)
+// Funkcja wlaczajaca/wylaczajaca przekaznik jednej nogi
 int pico_przekaznik_nogi(pico_t *p, int noga, int stan)
 {
     char ramka[16];
@@ -133,7 +133,7 @@ int pico_przekaznik_nogi(pico_t *p, int noga, int stan)
     return wyslij_linie_lacze(p->fd[nr], ramka);
 }
 
-// Funkcja wlaczajaca/wylaczajaca przekaznik glowny (podlaczony do Pico 0)
+// Funkcja wlaczajaca/wylaczajaca przekaznik glowny
 int pico_przekaznik_glowny(pico_t *p, int stan)
 {
     char ramka[16];
@@ -227,7 +227,7 @@ int pico_ruch(pico_t *p, const double cel[LICZBA_PICO][KANALY_PICO], double pred
     return pico_czekaj(p, 0.3, kontrola, ctx);
 }
 
-// Funkcja czekajaca az pico zglosi, ze noga doszla do celu
+// Funkcja czekajaca az pico zglosi ze noga doszla do celu
 int pico_czekaj_na_noge(pico_t *p, int noga, double limit_s)
 {
     int nr = NOGI_CONFIG[noga].pico;
@@ -249,7 +249,7 @@ int pico_czekaj_na_noge(pico_t *p, int noga, double limit_s)
     return 0;
 }
 
-// Funkcja wysylajaca od razu katy S jednej nogi (bez interpolacji, plynny ruch robi rampa na Pico)
+// Funkcja wysylajaca od razu katy S jednej nogi
 int pico_wyslij_noge(pico_t *p, int noga, const double S[3])
 {
     int nr = NOGI_CONFIG[noga].pico;

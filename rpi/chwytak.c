@@ -9,7 +9,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#define CZAS_PONOWNEJ_PROBY_S 2.0     // co ile probujemy otworzyc port, gdy ESP nie jest podlaczone
+#define CZAS_PONOWNEJ_PROBY_S 2.0
 
 // Aktualny czas w sekundach
 static double teraz(void)
@@ -20,7 +20,7 @@ static double teraz(void)
     return t.tv_sec + t.tv_nsec / 1e9;
 }
 
-// Funkcja otwierajaca port szeregowy ESP: 115200, bez blokowania odczytu
+// Funkcja otwierajaca port szeregowy ESP
 static int otworz_port(chwytak_t *c)
 {
     c->ostatnia_proba = teraz();
@@ -42,7 +42,7 @@ static int otworz_port(chwytak_t *c)
     return 0;
 }
 
-// Funkcja otwierajaca polaczenie z chwytakiem (0 = otwarte, -1 = brak ESP, kolejne proby w chwytak_obsluz)
+// Funkcja otwierajaca polaczenie z chwytakiem
 int chwytak_otworz(chwytak_t *c, const char *port)
 {
     c->fd = -1;
@@ -57,7 +57,7 @@ void chwytak_zamknij(chwytak_t *c)
     if (c->fd >= 0) { close(c->fd); c->fd = -1; }
 }
 
-// Funkcja zamykajaca port po odlaczeniu ESP (kolejne proby otwarcia w chwytak_obsluz)
+// Funkcja zamykajaca port po odlaczeniu ESP
 static void rozlaczono(chwytak_t *c)
 {
     fprintf(stderr, "Chwytak: rozlaczono (%s)\n", c->port);
@@ -65,7 +65,7 @@ static void rozlaczono(chwytak_t *c)
     c->ostatnia_proba = teraz();
 }
 
-// Funkcja wolana w petli: odrzuca komunikaty ESP, a gdy ESP nie jest podlaczone, probuje otworzyc port
+// Funkcja wolana w petli, odrzuca komunikaty ESP, a gdy ESP nie jest podlaczone, probuje otworzyc port
 void chwytak_obsluz(chwytak_t *c)
 {
     if (c->port == NULL) { return; }
@@ -101,7 +101,7 @@ static int wyslij(chwytak_t *c, const char *ramka, int dlugosc, size_t rozmiar)
     return 0;
 }
 
-// Funkcja wysylajaca kat jednego przegubu ramienia (0..180, 90 = srodek, rampa jest w ESP)
+// Funkcja wysylajaca kat jednego przegubu ramienia
 int chwytak_ruch(chwytak_t *c, int przegub, double kat, double predkosc)
 {
     char ramka[32];
@@ -110,7 +110,7 @@ int chwytak_ruch(chwytak_t *c, int przegub, double kat, double predkosc)
     return wyslij(c, ramka, n, sizeof(ramka));
 }
 
-// Funkcja wysylajaca chwyc (1) albo pusc (0)
+// Funkcja wysylajaca chwyc albo pusc
 int chwytak_chwyc(chwytak_t *c, int chwyc)
 {
     char ramka[16];

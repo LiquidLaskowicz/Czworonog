@@ -5,11 +5,11 @@ import time
 import paho.mqtt.client as mqtt
 
 HOST = os.environ.get("BLYNK_HOST", "blynk.cloud")
-PORT = 8883  # TLS
-KEEPALIVE = 45  # zalecane przez Blynk
-GRACE_S = float(os.environ.get("BLYNK_GRACE", "2"))  # tuz po polaczeniu Blynk moze dosylac stare wartosci - pomijamy je
+PORT = 8883
+KEEPALIVE = 45
+GRACE_S = float(os.environ.get("BLYNK_GRACE", "2"))
 
-# Nazwa datastreamu w Blynku -> pin, ktorego uzywa main.c (wielkosc liter bez znaczenia)
+
 PINY = {
     "bark": "V0",
     "ramie_r": "V1",
@@ -27,7 +27,6 @@ PINY = {
 }
 
 polaczono_o = 0.0
-
 
 def on_connect(client, userdata, flags, reason_code, properties):
     global polaczono_o
@@ -48,7 +47,6 @@ def on_message(client, userdata, msg):
     tekst = msg.payload.decode(errors="replace").strip()
 
     if msg.topic == "downlink/redirect":
-        # Blynk wskazuje serwer regionalny; uzyj go w BLYNK_HOST
         print(f"Redirect na serwer: {tekst} (ustaw BLYNK_HOST)", file=sys.stderr)
         return
 
@@ -86,7 +84,7 @@ def main():
     client.on_disconnect = on_disconnect
     client.on_message = on_message
 
-    client.connect_async(HOST, PORT, KEEPALIVE)  # bez internetu przy starcie nie konczy sie bledem, tylko probuje dalej
+    client.connect_async(HOST, PORT, KEEPALIVE)
     try:
         client.loop_forever(retry_first_connection=True)
     except KeyboardInterrupt:

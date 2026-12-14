@@ -7,7 +7,7 @@
 // Definicje parametrow
 #define ZERO_S_UDO 90.0
 
-// Zmiana przechylu na 1 mm wydluzenia nogi n przy pozostalych stojacych
+// Zmiana przechylu na 1 mm wydluzenia jednej nogi przy pozostalych stojacych
 void wzmocnienie(int n, double *roll, double *pitch)
 {
     double X = BIODRO[n][0] * ROZSTAW_L / 2 * 1000.0;
